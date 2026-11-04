@@ -1268,8 +1268,8 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Remarks / หมายเหตุ</label>
-                                <input type="text" id="keyin-remarks" placeholder="ระบุข้อความเพิ่มเติม..." class="w-full border border-slate-200 p-3 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Remarks / รายละเอียดเอกสาร</label>
+                                <textarea id="keyin-remarks" rows="3" placeholder="ระบุรายละเอียดเอกสาร เช่น ส่งเอกสารของคุณ... เรื่อง..." class="w-full border border-slate-200 p-3 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition resize-y min-h-[72px]"></textarea>
                             </div>
                         </div>
                     </div>
@@ -1451,7 +1451,13 @@
                                 <span class="text-xs font-bold text-slate-700">Notify BTSVP Ready</span>
                                 <input type="checkbox" id="line-notify-btsvp-check" onchange="toggleLineSetting('notifyBtsvp')" class="w-5 h-5 accent-emerald-600">
                             </label>
+                            <!-- Requirement 4 (v5.9.31) — Daily LINE Summary: separate opt-in toggle, defaults OFF server-side -->
+                            <label class="flex items-center justify-between border border-slate-200 rounded-xl p-3.5 cursor-pointer min-h-[44px] sm:col-span-2">
+                                <span class="text-xs font-bold text-slate-700">Notify Daily Summary (สรุปประจำวัน 17:15)</span>
+                                <input type="checkbox" id="line-notify-dailysummary-check" onchange="toggleLineSetting('notifyDailySummary')" class="w-5 h-5 accent-emerald-600">
+                            </label>
                         </div>
+                        <p id="line-dailysummary-last-sent" class="text-[11px] text-slate-400 mt-2"></p>
 
                         <div class="mt-5 space-y-3">
                             <div>
@@ -1472,6 +1478,15 @@
                             <p class="text-sm font-bold text-slate-700 mb-2"><i class="fa-regular fa-paper-plane mr-1.5 text-slate-400"></i>ทดสอบการส่ง LINE</p>
                             <button type="button" id="line-test-btn" onclick="sendLineTest()" class="btn-nav btn-nav-secondary w-full">ส่ง LINE ทดสอบ</button>
                             <p id="line-test-status" class="text-xs font-bold mt-2.5 h-4"></p>
+                        </div>
+
+                        <!-- Requirement 4 (v5.9.31) — Manual Daily Summary Test: uses real current data,
+                             clearly marked [ทดสอบ] in the message itself, never affects the Production
+                             once-per-day send (see testLineDailySummaryMessage in Code.gs). -->
+                        <div class="border-t border-slate-100 mt-5 pt-5">
+                            <p class="text-sm font-bold text-slate-700 mb-2"><i class="fa-solid fa-clock-rotate-left mr-1.5 text-slate-400"></i>ทดสอบสรุปประจำวัน (Daily Summary)</p>
+                            <button type="button" id="line-dailysummary-test-btn" onclick="sendLineDailySummaryTest()" class="btn-nav btn-nav-secondary w-full">ทดสอบสรุปประจำวัน</button>
+                            <p id="line-dailysummary-test-status" class="text-xs font-bold mt-2.5 h-4"></p>
                         </div>
                     </div>
                 </section>
@@ -1701,7 +1716,6 @@
                                 <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">ผู้ส่งเอกสาร / Sender</p><p id="result-track-sender" class="font-bold text-slate-700 mt-1">-</p></div>
                                 <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">แผนกผู้รับ</p><p id="result-track-dept" class="font-bold text-slate-700 mt-1">-</p></div>
                                 <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">เส้นทาง</p><p id="result-track-route" class="font-bold text-slate-700 mt-1">-</p></div>
-                                <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">ผู้รับ</p><p id="result-track-recipient" class="font-bold text-slate-700 mt-1">-</p></div>
                                 <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">เบอร์โทร</p><p id="result-track-phone" class="font-bold text-slate-700 mt-1">-</p></div>
                                 <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">รหัสไปรษณีย์</p><p id="result-track-postcode" class="font-bold text-slate-700 mt-1">-</p></div>
                                 <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">จำนวน</p><p id="result-track-qty" class="font-bold text-slate-700 mt-1">-</p></div>
@@ -1730,6 +1744,7 @@
                             <div><p class="text-amber-700 font-bold">Tracking</p><p id="return-redelivery-tracking" class="font-black text-slate-800 mt-0.5 break-all">-</p></div>
                             <div><p class="text-amber-700 font-bold">แผนกเดิม</p><p id="return-redelivery-from-dept" class="font-black text-slate-800 mt-0.5">-</p></div>
                             <div class="col-span-2"><p class="text-amber-700 font-bold">Return Reason</p><p id="return-redelivery-reason" class="font-bold text-slate-700 mt-0.5">-</p></div>
+                            <div id="return-redelivery-remarks-row" class="col-span-2 hidden"><p class="text-amber-700 font-bold">รายละเอียดเอกสาร (Remarks)</p><p id="return-redelivery-remarks" class="font-bold text-slate-700 mt-0.5 break-words">-</p></div>
                         </div>
                         <div class="border-t border-amber-200 pt-4">
                             <p class="text-xs font-black text-slate-800 mb-2">นำส่งเอกสารใหม่ / Redelivery</p>
@@ -1911,7 +1926,7 @@
                                             <th class="text-left font-bold px-4 py-3">Tracking ID</th>
                                             <th class="text-left font-bold px-4 py-3">Sender</th>
                                             <th class="text-left font-bold px-4 py-3">Department</th>
-                                            <th class="text-left font-bold px-4 py-3">Recipient</th>
+                                            <th class="text-left font-bold px-4 py-3">Remarks</th>
                                             <th class="text-right font-bold px-4 py-3">Qty</th>
                                             <th class="text-left font-bold px-4 py-3">Status</th>
                                         </tr>
@@ -2605,7 +2620,7 @@
         // running the same Code.gs as this HTML file — most commonly because Code.gs was edited
         // but "Deploy > New version" was never pushed. This is exactly the kind of drift that
         // otherwise surfaces as confusing, hard-to-explain bugs.
-        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.30';
+        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.31';
 
         async function loadBackendCapabilities() {
             try {
@@ -5229,7 +5244,7 @@
         function renderOperationsPending(items) {
             const list = document.getElementById('ops-pending-list'); if (!list) return;
             if (!items.length) { list.innerHTML = '<div class="p-8 text-center"><i class="fa-solid fa-circle-check text-3xl text-emerald-500"></i><p class="text-sm font-bold text-slate-700 mt-3">ไม่มีรายการรอ Dispatch</p><p class="text-xs text-slate-400 mt-1">รายการรับเข้าถูกส่งออกครบแล้ว</p></div>'; return; }
-            list.innerHTML = items.map(function(item) { return '<label class="flex items-start gap-3 p-4 hover:bg-slate-50 cursor-pointer"><input type="checkbox" class="ops-dispatch-check mt-1 w-4 h-4" value="' + escapeHtml(item.trackingId) + '"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-black text-slate-800 text-sm break-all">' + escapeHtml(item.trackingId) + '</p><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md shrink-0">' + Number(item.qty || 1) + ' ชิ้น</span></div><p class="text-xs text-slate-600 mt-1">' + escapeHtml(item.department || '-') + (item.recipientName ? ' • ' + escapeHtml(item.recipientName) : '') + '</p><p class="text-[10px] text-slate-400 mt-1">รับเข้า Ari Hills • ' + escapeHtml(item.timeLabel || '') + '</p></div></label>'; }).join('');
+            list.innerHTML = items.map(function(item) { return '<label class="flex items-start gap-3 p-4 hover:bg-slate-50 cursor-pointer"><input type="checkbox" class="ops-dispatch-check mt-1 w-4 h-4" value="' + escapeHtml(item.trackingId) + '"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-black text-slate-800 text-sm break-all">' + escapeHtml(item.trackingId) + '</p><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md shrink-0">' + Number(item.qty || 1) + ' ชิ้น</span></div><p class="text-xs text-slate-600 mt-1">' + escapeHtml(item.department || '-') + (item.recipientName ? ' • ' + escapeHtml(item.recipientName) : '') + '</p>' + (item.remarks ? '<p class="text-[11px] text-slate-400 mt-0.5 break-words">หมายเหตุ: ' + escapeHtml(item.remarks) + '</p>' : '') + '<p class="text-[10px] text-slate-400 mt-1">รับเข้า Ari Hills • ' + escapeHtml(item.timeLabel || '') + '</p></div></label>'; }).join('');
         }
 
         function toggleAllDispatchItems(checked) { document.querySelectorAll('.ops-dispatch-check').forEach(function(cb){ cb.checked = !!checked; }); }
@@ -5265,7 +5280,7 @@
             if (!items.length) { list.innerHTML = '<div class="p-8 text-center"><i class="fa-solid fa-circle-check text-3xl text-emerald-500"></i><p class="text-sm font-bold text-slate-700 mt-3">ไม่มีรายการรอยืนยันถึง BTSVP</p><p class="text-xs text-slate-400 mt-1">ทุกรายการที่ Dispatch แล้วถูกยืนยันรับเข้าครบ</p></div>'; return; }
             list.innerHTML = items.map(function(item) {
                 const aging = formatAgingLabel(item.dispatchAt);
-                return '<label class="flex items-start gap-3 p-4 hover:bg-slate-50 cursor-pointer"><input type="checkbox" class="ops-arrival-check mt-1 w-4 h-4" value="' + escapeHtml(item.trackingId) + '"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-black text-slate-800 text-sm break-all">' + escapeHtml(item.trackingId) + '</p><span class="text-[10px] font-bold bg-amber-50 text-amber-700 px-2 py-1 rounded-md shrink-0">' + Number(item.qty || 1) + ' ชิ้น</span></div><p class="text-xs text-slate-600 mt-1">' + escapeHtml(item.department || '-') + (item.recipientName ? ' • ' + escapeHtml(item.recipientName) : '') + '</p><p class="text-[10px] text-slate-400 mt-1">ส่งออกเมื่อ ' + escapeHtml(item.timeLabel || '') + (aging ? ' • In Transit — ' + escapeHtml(aging) : '') + '</p></div></label>';
+                return '<label class="flex items-start gap-3 p-4 hover:bg-slate-50 cursor-pointer"><input type="checkbox" class="ops-arrival-check mt-1 w-4 h-4" value="' + escapeHtml(item.trackingId) + '"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-black text-slate-800 text-sm break-all">' + escapeHtml(item.trackingId) + '</p><span class="text-[10px] font-bold bg-amber-50 text-amber-700 px-2 py-1 rounded-md shrink-0">' + Number(item.qty || 1) + ' ชิ้น</span></div><p class="text-xs text-slate-600 mt-1">' + escapeHtml(item.department || '-') + (item.recipientName ? ' • ' + escapeHtml(item.recipientName) : '') + '</p>' + (item.remarks ? '<p class="text-[11px] text-slate-400 mt-0.5 break-words">หมายเหตุ: ' + escapeHtml(item.remarks) + '</p>' : '') + '<p class="text-[10px] text-slate-400 mt-1">ส่งออกเมื่อ ' + escapeHtml(item.timeLabel || '') + (aging ? ' • In Transit — ' + escapeHtml(aging) : '') + '</p></div></label>';
             }).join('');
         }
 
@@ -6195,6 +6210,19 @@
                 if (keyinCheck) keyinCheck.checked = !!res.notifyKeyIn;
                 const btsvpCheck = document.getElementById('line-notify-btsvp-check');
                 if (btsvpCheck) btsvpCheck.checked = !!res.notifyBtsvp;
+                // Requirement 4 (v5.9.31) — Daily Summary toggle + read-only Last Sent info.
+                const dailySummaryCheck = document.getElementById('line-notify-dailysummary-check');
+                if (dailySummaryCheck) dailySummaryCheck.checked = !!res.notifyDailySummary;
+                const lastSentEl = document.getElementById('line-dailysummary-last-sent');
+                if (lastSentEl) {
+                    if (res.dailySummaryLastSentDate) {
+                        const st = res.dailySummaryLastStatus;
+                        lastSentEl.textContent = 'สรุปประจำวัน — ส่งล่าสุด: ' + res.dailySummaryLastSentDate +
+                            (st && st.status ? ' (' + (st.status === 'success' ? 'สำเร็จ' : 'ผิดพลาด') + ')' : '');
+                    } else {
+                        lastSentEl.textContent = 'สรุปประจำวัน — ยังไม่มีการส่งอัตโนมัติ';
+                    }
+                }
 
                 const tokenStatus = document.getElementById('line-token-status');
                 if (tokenStatus) tokenStatus.textContent = res.hasToken ? '(ตั้งค่าแล้ว)' : '(ยังไม่ได้ตั้งค่า)';
@@ -6230,6 +6258,9 @@
                     enabled: lineEnabledState,
                     notifyKeyIn: document.getElementById('line-notify-keyin-check')?.checked !== false,
                     notifyBtsvp: document.getElementById('line-notify-btsvp-check')?.checked !== false,
+                    // Requirement 4 (v5.9.31) — opposite default from KeyIn/BTSVP above: explicit
+                    // `true` required to enable (reflects the Backend's own opt-in default).
+                    notifyDailySummary: document.getElementById('line-notify-dailysummary-check')?.checked === true,
                     token: document.getElementById('line-token-input')?.value.trim() || '',
                     targetId: document.getElementById('line-target-input')?.value.trim() || '',
                     authToken: getAuthToken()
@@ -6275,6 +6306,32 @@
             } finally {
                 hideGlobalLoading();
                 if (btn) { btn.disabled = false; btn.innerHTML = 'ส่ง LINE ทดสอบ'; }
+            }
+        }
+
+        // Requirement 4 (v5.9.31) — Manual Daily Summary Test: same pattern as sendLineTest()
+        // above, calling testLineDailySummary (real current data, [ทดสอบ]-prefixed message,
+        // never touches the Production once-per-day send state).
+        async function sendLineDailySummaryTest() {
+            if (!requireGas()) return;
+            const statusEl = document.getElementById('line-dailysummary-test-status');
+            const btn = document.getElementById('line-dailysummary-test-btn');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังส่ง...'; }
+            if (statusEl) { statusEl.textContent = ''; statusEl.className = 'text-xs font-bold mt-2.5 h-4'; }
+            showGlobalLoading('กำลังส่งสรุปประจำวันทดสอบ รอสักครู่น้าา');
+
+            try {
+                const res = await apiCall('testLineDailySummary', { authToken: getAuthToken() });
+                if (handleAuthFailure(res)) return;
+                if (statusEl) {
+                    statusEl.textContent = res && res.success ? '✓ ' + res.message : ((res && res.message) || 'ทดสอบสรุปประจำวันไม่สำเร็จ');
+                    statusEl.className = 'text-xs font-bold mt-2.5 h-4 ' + (res && res.success ? 'text-emerald-600' : 'text-rose-600');
+                }
+            } catch (err) {
+                if (statusEl) { statusEl.textContent = 'ทดสอบสรุปประจำวันไม่สำเร็จ: ' + normalizeError(err); statusEl.className = 'text-xs font-bold mt-2.5 h-4 text-rose-600'; }
+            } finally {
+                hideGlobalLoading();
+                if (btn) { btn.disabled = false; btn.innerHTML = 'ทดสอบสรุปประจำวัน'; }
             }
         }
 
@@ -6553,6 +6610,7 @@
                     (isInternalTrackingReference(item.trackingId) ? '<p class="text-[10px] text-slate-400 font-mono -mt-1 mb-1.5">Ref: ' + escapeHtml(item.trackingId) + '</p>' : '') +
                     '<p class="text-xs text-slate-500">' + escapeHtml(item.department || '-') + ' • ' + escapeHtml(item.route || '-') + '</p>' +
                     '<p class="text-[11px] text-slate-400 mt-1">เอกสาร ' + Number(item.documentCount || 1) + ' ฉบับ' + (item.isIncomplete ? ' • <span class="text-amber-600 font-bold">ข้อมูลยังไม่ครบ</span>' : '') + '</p>' +
+                    (item.remarks ? '<p class="text-[11px] text-slate-400 mt-0.5 break-words truncate">หมายเหตุ: ' + escapeHtml(item.remarks) + '</p>' : '') +
                     (isShared ? '' : '<div class="mt-2.5 text-[11px] font-bold text-orange-600 flex items-center gap-1"><i class="fa-solid fa-camera"></i> แตะเพื่อแนบรูปหลักฐาน</div>');
 
                 const cardClass = 'card-interactive text-left border rounded-xl p-3.5 min-h-[44px] ' +
@@ -7058,7 +7116,14 @@
                     const trackId = escapeHtml(item.trackingId || '').replace(/'/g, "\\'");
                     return '<tr class="hover:bg-slate-50 cursor-pointer" onclick="openTrackFromDeptStatus(\'' + trackId + '\')">' +
                         '<td class="px-4 py-3 text-slate-500 whitespace-nowrap">' + escapeHtml(formatTrackTime(item.timestamp) || '-') + '</td>' +
-                        '<td class="px-4 py-3 font-bold text-slate-800 break-all">' + escapeHtml(item.trackingId || '-') + '</td>' +
+                        '<td class="px-4 py-3">' +
+                            '<p class="font-bold text-slate-800 break-all">' + escapeHtml(item.trackingId || '-') + '</p>' +
+                            // Requirement 1 (v5.9.31) — Remarks as a wrapped secondary line inside
+                            // the existing Tracking cell, never a new table column: keeps this
+                            // table's column count/width fixed (no colspan changes anywhere) while
+                            // still satisfying "long Remarks must wrap, never break layout."
+                            (item.remarks ? '<p class="text-[10px] text-slate-400 mt-0.5 break-words max-w-[220px]">' + escapeHtml(item.remarks) + '</p>' : '') +
+                        '</td>' +
                         '<td class="px-4 py-3 text-slate-600">' + escapeHtml(item.department || '-') + '</td>' +
                         '<td class="px-4 py-3 text-slate-600">' + escapeHtml(item.recipientName || '-') + '</td>' +
                         '<td class="px-4 py-3 text-slate-600">' + escapeHtml(item.currentLocation || '-') + '</td>' +
@@ -7079,6 +7144,7 @@
                         (isInternalTrackingReference(item.trackingId) ? '<p class="text-[10px] text-slate-400 font-mono">Ref: ' + escapeHtml(item.trackingId) + '</p>' : '') +
                         '<p class="text-xs text-slate-500 mt-1.5">' + escapeHtml(item.department || '-') + ' • ' + escapeHtml(item.currentLocation || '-') + '</p>' +
                         '<p class="text-xs text-slate-700 mt-0.5">' + escapeHtml(item.recipientName || '-') + '</p>' +
+                        (item.remarks ? '<p class="text-[11px] text-slate-400 mt-0.5 break-words">หมายเหตุ: ' + escapeHtml(item.remarks) + '</p>' : '') +
                         '<p class="text-[11px] text-slate-400 mt-1">' + escapeHtml((item.route || '-') + ' • ' + Number(item.qty || 1) + ' ชิ้น') + '</p>' +
                         '<p class="text-[10px] text-slate-400 mt-0.5">' + escapeHtml(formatTrackTime(item.timestamp) || '-') + '</p>' +
                     '</div>';
@@ -7303,7 +7369,11 @@
             setText('result-track-sender', res.senderName);
             setText('result-track-dept', res.department);
             setText('result-track-route', res.route);
-            setText('result-track-recipient', res.recipientName);
+            // Requirement 3 (v5.9.31) — 'ผู้รับ' (Recipient) removed from the Track & Trace
+            // detail grid; 'หมายเหตุ' (Remarks, set below via result-track-remarks) is the one
+            // "what is this document" field shown here now. result-track-recipient no longer
+            // exists in the HTML — underlying res.recipientName is left completely untouched
+            // for any other consumer (e.g. the Signature Preview caption further down).
             setText('result-track-phone', res.recipientPhone);
             setText('result-track-postcode', res.recipientPostcode);
             setText('result-track-qty', String(res.qty || 1));
@@ -7395,9 +7465,14 @@
                     // than a single opaque sentence — matching the required Timeline layout.
                     let extraLines = '';
                     if (item.type === 'REGISTERED') {
+                        // Requirement 3 (v5.9.31) — 'ผู้รับ' (Recipient) line replaced with
+                        // 'หมายเหตุ' (Remarks). Remarks is a single KeyIn-level value for the
+                        // whole Tracking (not per-timeline-event), so this reads res.remarks
+                        // directly (res is in scope — renderTrackResult(res) is this closure's
+                        // outer function) rather than inventing a per-item field.
                         extraLines =
                             '<p class="text-[11px] text-slate-500 mt-1.5">ผู้ส่ง: ' + escapeHtml(item.senderName || '-') + '</p>' +
-                            '<p class="text-[11px] text-slate-500">ผู้รับ: ' + escapeHtml(item.recipientName || '-') + '</p>' +
+                            '<p class="text-[11px] text-slate-500">หมายเหตุ: ' + escapeHtml(res.remarks || '-') + '</p>' +
                             '<p class="text-[11px] text-slate-500">แผนก: ' + escapeHtml(item.department || '-') + '</p>';
                     } else if (item.type === 'DELIVERED') {
                         extraLines = '<p class="text-[11px] text-slate-500 mt-1.5">แผนก: ' + escapeHtml(item.department || '-') + '</p>';
@@ -7594,6 +7669,20 @@
                 document.getElementById('return-redelivery-tracking').textContent = res.trackingId;
                 document.getElementById('return-redelivery-from-dept').textContent = res.department || '-';
                 document.getElementById('return-redelivery-reason').textContent = latestReturn ? (latestReturn.returnReason || '-') : '-';
+
+                // Requirement 1 (v5.9.31) — Remarks (KeyIn's own document description) must also
+                // be visible here in Return/Redelivery, same as every other workflow stage; only
+                // shown when the original Key In actually recorded one, to avoid a noisy "-" on
+                // every single lookup since most historical rows predate the Textarea upgrade.
+                const remarksRow = document.getElementById('return-redelivery-remarks-row');
+                if (remarksRow) {
+                    if (res.remarks) {
+                        document.getElementById('return-redelivery-remarks').textContent = res.remarks;
+                        remarksRow.classList.remove('hidden');
+                    } else {
+                        remarksRow.classList.add('hidden');
+                    }
+                }
 
                 returnRedeliveryContext = { trackingId: res.trackingId, fromDepartment: res.department || '' };
                 card?.classList.remove('hidden');
@@ -8203,7 +8292,7 @@
                     '<td class="px-4 py-2.5 font-bold text-slate-800 break-all">' + escapeHtml(item.trackingId) + '</td>' +
                     '<td class="px-4 py-2.5 text-slate-600">' + escapeHtml(item.senderName || '-') + '</td>' +
                     '<td class="px-4 py-2.5 text-slate-600">' + escapeHtml(item.department || '-') + '</td>' +
-                    '<td class="px-4 py-2.5 text-slate-600">' + escapeHtml(item.recipientName || '-') + '</td>' +
+                    '<td class="px-4 py-2.5 text-slate-600 break-words">' + escapeHtml(item.remarks || '-') + '</td>' +
                     '<td class="px-4 py-2.5 text-right">' + Number(item.qty || 1) + '</td>' +
                     '<td class="px-4 py-2.5"><span class="text-[10px] font-bold px-2 py-1 rounded-full ' + statusBadgeClass(item.status) + '">' + escapeHtml(item.status || '-') + '</span></td>' +
                 '</tr>';
@@ -8259,6 +8348,13 @@
 
             const dateInput = document.getElementById('export-report-date-input');
             if (dateInput) dateInput.value = reportSelectedDate;
+            // Requirement 2 (v5.9.31) — Date To defaults to the same day as Date From (today's
+            // selected Report date) — a same-day range reproduces the exact old single-day
+            // export behavior unless the user explicitly widens it.
+            const dateToInput = document.getElementById('export-report-date-to-input');
+            if (dateToInput) dateToInput.value = reportSelectedDate;
+            const dateRangeWarning = document.getElementById('export-report-date-range-warning');
+            if (dateRangeWarning) dateRangeWarning.classList.add('hidden');
 
             const monthInput = document.getElementById('export-report-month-input');
             if (monthInput) monthInput.value = String(reportSelectedYear) + '-' + String(reportSelectedMonth).padStart(2, '0');
@@ -8297,6 +8393,23 @@
             document.getElementById('export-report-daily-wrap')?.classList.toggle('hidden', periodType !== 'daily');
             document.getElementById('export-report-monthly-wrap')?.classList.toggle('hidden', periodType !== 'monthly');
             document.getElementById('export-report-yearly-wrap')?.classList.toggle('hidden', periodType !== 'yearly');
+            if (periodType === 'daily') onExportDateRangeChange();
+        }
+
+        // Requirement 2 (v5.9.31) — Daily Export Date-From/Date-To: live validation as either
+        // date input changes. Blocks the Export PDF/Excel buttons the instant the range is
+        // invalid (Date To < Date From) — runExportReport() re-checks the same rule again before
+        // ever sending the request, so this is a UX convenience, not the only guard.
+        function onExportDateRangeChange() {
+            const fromVal = document.getElementById('export-report-date-input')?.value || '';
+            const toVal = document.getElementById('export-report-date-to-input')?.value || '';
+            const warning = document.getElementById('export-report-date-range-warning');
+            const pdfBtn = document.getElementById('export-report-pdf-btn');
+            const excelBtn = document.getElementById('export-report-excel-btn');
+            // 'YYYY-MM-DD' (native <input type="date"> value format) sorts correctly as plain strings.
+            const invalid = !!(fromVal && toVal && toVal < fromVal);
+            if (warning) warning.classList.toggle('hidden', !invalid);
+            [pdfBtn, excelBtn].forEach(function(btn) { if (btn) btn.disabled = invalid; });
         }
 
         function closeExportReportModal() {
@@ -8359,7 +8472,18 @@
             if (periodType === 'daily') {
                 const dateVal = document.getElementById('export-report-date-input')?.value;
                 if (!dateVal) { if (status) { status.textContent = 'กรุณาเลือกวันที่'; status.classList.add('text-rose-500'); } return; }
+                // Requirement 2 (v5.9.31) — Date To defaults to Date From (same-day = old
+                // single-day behavior) and is re-validated here even though the buttons are
+                // already disabled on an invalid range — this function must never send a bad
+                // range even if called some other way.
+                const dateToVal = document.getElementById('export-report-date-to-input')?.value || dateVal;
+                if (dateToVal < dateVal) {
+                    if (status) { status.textContent = 'Date To ต้องไม่ก่อน Date From'; status.classList.add('text-rose-500'); }
+                    document.getElementById('export-report-date-range-warning')?.classList.remove('hidden');
+                    return;
+                }
                 exportPayload.date = dateVal;
+                exportPayload.dateTo = dateToVal;
             } else if (periodType === 'yearly') {
                 const yearVal = document.getElementById('export-report-year-select')?.value;
                 if (!yearVal) { if (status) { status.textContent = 'กรุณาเลือกปี'; status.classList.add('text-rose-500'); } return; }
@@ -8672,9 +8796,16 @@
                     <option value="yearly">รายปี / Yearly</option>
                 </select>
             </div>
-            <div id="export-report-daily-wrap" class="hidden">
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">Date</label>
-                <input type="date" id="export-report-date-input" class="w-full border border-slate-200 p-3 rounded-xl text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <div id="export-report-daily-wrap" class="hidden space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Date From</label>
+                    <input type="date" id="export-report-date-input" onchange="onExportDateRangeChange()" class="w-full border border-slate-200 p-3 rounded-xl text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Date To</label>
+                    <input type="date" id="export-report-date-to-input" onchange="onExportDateRangeChange()" class="w-full border border-slate-200 p-3 rounded-xl text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <p id="export-report-date-range-warning" class="hidden text-[11px] font-bold text-rose-500">Date To ต้องไม่ก่อน Date From</p>
             </div>
             <div id="export-report-monthly-wrap">
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Month</label>
