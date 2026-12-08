@@ -684,6 +684,11 @@
                 <button onclick="navigateTo('keyin')" id="side-keyin" class="sidebar-btn w-full flex items-center text-left px-4 py-3 rounded-xl transition-all text-sm font-medium hover:bg-slate-800 hover:text-white group">
                     <i class="fa-solid fa-keyboard w-6 text-slate-400 group-hover:text-indigo-400 transition-colors"></i> นำเข้าเอกสาร (Key In)
                 </button>
+                <!-- v5.9.32-GNR: Tracking GNR — same access rule as Key In (visible to every role that sees Key In; no admin-only class) -->
+                <button onclick="navigateTo('gnr')" id="side-gnr" title="Inter-Building Document Service" class="sidebar-btn w-full flex items-center text-left px-4 py-3 rounded-xl transition-all text-sm font-medium hover:bg-slate-800 hover:text-white group">
+                    <i class="fa-solid fa-barcode w-6 text-slate-400 group-hover:text-indigo-400 transition-colors"></i>
+                    <span class="min-w-0 leading-tight">Tracking GNR<span class="block text-[10px] text-slate-500 font-normal truncate">Inter-Building Document Service</span></span>
+                </button>
                 <button onclick="navigateTo('evidencecapture')" id="side-evidencecapture" class="sidebar-btn w-full flex items-center text-left px-4 py-3 rounded-xl transition-all text-sm font-medium hover:bg-slate-800 hover:text-white group">
                     <i class="fa-solid fa-camera w-6 text-slate-400 group-hover:text-indigo-400 transition-colors"></i> แนบรูปหลักฐาน (Evidence)
                 </button>
@@ -825,6 +830,11 @@
                             <div class="card-icon-capsule w-14 h-14 shrink-0 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shadow-sm"><i class="fa-solid fa-keyboard text-2xl"></i></div>
                             <div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-800">นำเข้าเอกสาร (Key In)</p><p class="text-xs text-slate-500 mt-0.5">ลงทะเบียนเอกสารเข้าใหม่</p></div>
                             <i class="card-arrow fa-solid fa-chevron-right text-blue-400 shrink-0"></i>
+                        </button>
+                        <button onclick="navigateTo('gnr')" class="card-interactive group bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 hover:border-cyan-300 flex items-center gap-4 text-left cursor-pointer">
+                            <div class="card-icon-capsule w-14 h-14 shrink-0 bg-cyan-50 text-cyan-600 rounded-2xl flex items-center justify-center shadow-sm"><i class="fa-solid fa-barcode text-2xl"></i></div>
+                            <div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-800">Tracking GNR</p><p class="text-xs text-slate-500 mt-0.5">Inter-Building Document Service • ลงทะเบียนเอกสารส่งระหว่างอาคาร</p></div>
+                            <i class="card-arrow fa-solid fa-chevron-right text-cyan-400 shrink-0"></i>
                         </button>
                         <button onclick="navigateTo('evidencecapture')" class="card-interactive group bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 hover:border-orange-300 flex items-center gap-4 text-left cursor-pointer">
                             <div class="card-icon-capsule w-14 h-14 shrink-0 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center shadow-sm"><i class="fa-solid fa-camera text-2xl"></i></div>
@@ -1025,11 +1035,16 @@
                         <button type="button" onclick="cancelKeyInForm()" class="text-[10px] font-bold text-white/80 hover:text-white underline shrink-0 min-h-[32px] px-2">ยกเลิก Batch</button>
                     </div>
                     <div class="flex items-center gap-3 mb-5 pb-4 border-b border-slate-100">
-                        <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-file-circle-plus"></i></div>
+                        <div id="keyin-header-icon" class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-file-circle-plus"></i></div>
                         <div>
-                            <h3 class="text-lg font-bold text-slate-800">Document Entry (Key In)</h3>
-                            <p class="text-xs text-slate-500">ลงทะเบียนสแกนพัสดุและแนบภาพถ่ายหลักฐาน</p>
+                            <h3 id="keyin-header-title" class="text-lg font-bold text-slate-800">Document Entry (Key In)</h3>
+                            <p id="keyin-header-subtitle" class="text-xs text-slate-500">ลงทะเบียนสแกนพัสดุและแนบภาพถ่ายหลักฐาน</p>
                         </div>
+                    </div>
+                    <!-- v5.9.32-GNR: shown only when this same Key In form is opened from the Tracking GNR menu -->
+                    <div id="gnr-mode-banner" class="hidden mb-5 rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-[11px] text-cyan-800">
+                        <p class="font-bold"><i class="fa-solid fa-barcode mr-1"></i>โหมด Tracking GNR — รับเฉพาะ Tracking Number ที่ขึ้นต้นด้วย GNR</p>
+                        <p class="mt-0.5 text-cyan-700">บันทึกเข้าฐานข้อมูล KeyIn เดียวกับ Key In ปกติ และดำเนินการต่อใน Operations, E-Sign, Return และ Track &amp; Trace ได้ตามปกติ</p>
                     </div>
 
                     <!-- Requirement: 2-Step Wizard progress indicator — plain, no animation -->
@@ -1171,7 +1186,7 @@
                                         class="w-full border border-slate-200 pl-11 p-3 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition font-mono">
                                 </div>
                                 <p id="keyin-tracking-feedback" class="hidden text-[11px] mt-1.5 font-bold" role="alert"></p>
-                                <p class="text-[10px] text-slate-400 mt-1.5">รองรับ Tracking ทุก Format และเก็บค่าตามที่สแกนได้จริงโดยไม่เติม Prefix • NTLB/NTLC ต้องตามด้วยตัวเลข 14 หลัก (รวม 18 ตัวอักษร)</p>
+                                <p id="keyin-tracking-hint" class="text-[10px] text-slate-400 mt-1.5">รองรับ Tracking ทุก Format และเก็บค่าตามที่สแกนได้จริงโดยไม่เติม Prefix • NTLB/NTLC ต้องตามด้วยตัวเลข 14 หลัก (รวม 18 ตัวอักษร)</p>
                             </div>
 
                             <div>
@@ -1968,6 +1983,8 @@
     <!-- ================= JAVASCRIPT CONTROLLER ================= -->
     <script>
         // NTL Digital Mail Service — Production GAS Client v5.9
+        // v5.9.32-GNR (base v5.9.31): adds the Tracking GNR menu. It reuses the Key In form in
+        // 'gnr' mode (see TRACKING GNR MODE). Requires Code.gs v5.9.32-GNR (checkTrackingGnr/saveTrackingGnr).
         // No mock/offline fallback. Authentication and authorization are validated by Code.gs.
 
         let capturedImages = [];
@@ -1996,6 +2013,10 @@
         // Requirement (2-Step Wizard): purely a Frontend presentation state — Next/Back/Step
         // switching NEVER call the Backend. Only Save (Step 2) does.
         let keyInCurrentStep = 1;
+        // v5.9.32-GNR — which menu opened the shared Key In form ('standard' = Key In, 'gnr' = Tracking GNR)
+        let keyInMode = 'standard';
+        // v5.9.32-GNR — guards the shared save path against a second submit while one is in flight
+        let keyInSaveInFlight = false;
 
         let batchActive = false;
         let batchTotal = 1;
@@ -2348,6 +2369,9 @@
             returnRedeliveryContext = null;
             trackSignatureEntries = [];
             evidencePreviewImages = []; evidencePreviewTrackingId = '';
+            // v5.9.32-GNR: never leave a previous user's duplicate-check result on screen
+            resetGnrCheckState();
+            keyInMode = 'standard';
         }
 
         function clearSession() {
@@ -2548,6 +2572,7 @@
 
         const titles = {
             home: 'Digital Mail Service', dashboard: 'Executive Dashboard', operations: 'Operations Control', keyin: 'Document Entry (Key In)',
+            gnr: 'Tracking GNR',
             track: 'Track & Trace', esign: 'E-Signature', return: 'Document Return', report: 'Report',
             deptstatus: 'Department Status Monitor / ตรวจสอบสถานะเอกสาร',
             evidencecapture: 'Evidence Capture / แนบรูปหลักฐาน',
@@ -2575,9 +2600,20 @@
                 alert('บัญชี Operation Staff ไม่มีสิทธิ์เข้าเมนูนี้');
                 return;
             }
+            // v5.9.32-GNR: 'gnr' is not a separate page — it opens the SAME Key In form
+            // (page-keyin) in GNR mode, so every Key In field/function is reused as-is. A Batch in
+            // progress is never silently switched between modes.
+            if (pageId === 'keyin' || pageId === 'gnr') {
+                const requestedMode = pageId === 'gnr' ? 'gnr' : 'standard';
+                if (batchActive && requestedMode !== keyInMode) {
+                    showSystemToast('มี Batch ที่ยังบันทึกไม่ครบในเมนู ' + (keyInMode === 'gnr' ? 'Tracking GNR' : 'Key In') + ' กรุณาบันทึกให้ครบหรือกด "ยกเลิก Batch" ก่อนเปลี่ยนเมนู', 'error');
+                    return;
+                }
+                applyKeyInMode(requestedMode);
+            }
             closeMobileSidebar(); // Requirement 8: selecting a Module auto-closes the Drawer, standard mobile nav UX
             document.querySelectorAll('.page-section').forEach(section => section.classList.add('hidden'));
-            const target = document.getElementById('page-' + pageId);
+            const target = document.getElementById('page-' + (pageId === 'gnr' ? 'keyin' : pageId));
             if (target) target.classList.remove('hidden');
             document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('sidebar-btn-active'));
             const sideBtn = document.getElementById('side-' + pageId);
@@ -2603,7 +2639,7 @@
             // Requirement (2-Step Wizard): fresh visits to Key In always start at Step 1 — but a
             // Batch Entry already in progress must never be knocked back to Step 1 just because
             // navigateTo('keyin') fires again (e.g. clicking the sidebar item while mid-batch).
-            if (pageId === 'keyin' && !batchActive) {
+            if ((pageId === 'keyin' || pageId === 'gnr') && !batchActive) {
                 showKeyInStep(1);
             }
 
@@ -2620,7 +2656,7 @@
         // running the same Code.gs as this HTML file — most commonly because Code.gs was edited
         // but "Deploy > New version" was never pushed. This is exactly the kind of drift that
         // otherwise surfaces as confusing, hard-to-explain bugs.
-        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.31';
+        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.32-GNR';
 
         async function loadBackendCapabilities() {
             try {
@@ -2811,6 +2847,7 @@
         // oninput — fires for typing AND for USB/Bluetooth HID scanners (scanners insert
         // characters into the field exactly like typing, from the DOM's perspective).
         function handleTrackingLiveInput() {
+            if (keyInMode === 'gnr') { handleGnrLiveInput(); return; } // v5.9.32-GNR — standard path below is untouched
             const raw = document.getElementById('keyin-tracking')?.value || '';
             const result = validateNtlTracking(raw);
 
@@ -2834,6 +2871,7 @@
         // FULL colored validation regardless of length, and normalizes a valid value's casing
         // (ntlb→NTLB) WITHOUT ever touching/guessing the digits themselves.
         function handleTrackingBlurOrEnter() {
+            if (keyInMode === 'gnr') { handleGnrBlurOrEnter(); return; } // v5.9.32-GNR
             const input = document.getElementById('keyin-tracking');
             if (!input) return;
             const result = validateNtlTracking(input.value);
@@ -2848,6 +2886,304 @@
                 event.preventDefault(); // Requirement: Scanner's trailing Enter must not submit a form early
                 handleTrackingBlurOrEnter();
             }
+        }
+
+        /** ===================== TRACKING GNR MODE (v5.9.32-GNR) ===================== **/
+        // The Tracking GNR menu reuses the Key In form (page-keyin) unchanged. keyInMode only
+        // switches: header text, the Tracking validation rule, the Save API action
+        // (saveTrackingGnr instead of saveKeyIn) and the Batch ID prefix. In 'standard' mode
+        // every code path is byte-for-byte the v5.9.31 behaviour.
+        const GNR_PREFIX = 'GNR';
+        const GNR_CHECK_DEBOUNCE_MS = 800;     // "after typing is finished" — never per keystroke
+        const GNR_CHECK_REUSE_MS = 15000;      // a fresh OK result is reused at Save; Backend re-checks under Lock anyway
+        let gnrCheckState = { value: '', status: 'idle', at: 0, result: null }; // status: idle|checking|ok|duplicate|error
+        let gnrCheckSeq = 0;                   // drops stale responses when the value changed mid-request
+        let gnrCheckTimer = null;
+        let gnrCheckPromise = null;
+
+        const GNR_UI_MESSAGES = {
+            required: { th: 'ไม่สามารถบันทึกข้อมูลได้ เนื่องจากไม่ได้ระบุ Tracking Number', en: 'Tracking Number is required.' },
+            invalid_prefix: { th: 'ไม่สามารถบันทึกข้อมูลได้ เนื่องจาก Tracking Number ต้องขึ้นต้นด้วย GNR เท่านั้น', en: 'Invalid Tracking Number. Tracking Number must start with GNR.' },
+            invalid_number: { th: 'ไม่สามารถบันทึกข้อมูลได้ เนื่องจากหมายเลขต่อท้าย GNR ไม่ถูกต้อง (ต้องมีตัวเลข และห้ามมีช่องว่าง)', en: 'Invalid Tracking Number. A valid number must follow the GNR prefix.' },
+            duplicate: { th: 'ไม่สามารถบันทึกข้อมูลได้', remark: 'หมายเหตุ: Tracking Number นี้มีอยู่ในระบบแล้ว กรุณาตรวจสอบหมายเลขเอกสารอีกครั้ง', en: 'Duplicate Tracking Number. This Tracking Number already exists in the system.' },
+            check_failed: { th: 'ระบบไม่สามารถตรวจสอบข้อมูลกับฐานข้อมูลได้ในขณะนี้ จึงยังไม่บันทึกข้อมูล กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่อีกครั้ง', en: 'Unable to verify the Tracking Number right now. Nothing was saved.' }
+        };
+
+        function applyKeyInMode(mode) {
+            const next = mode === 'gnr' ? 'gnr' : 'standard';
+            const changed = next !== keyInMode;
+            keyInMode = next;
+            const isGnr = keyInMode === 'gnr';
+
+            const icon = document.getElementById('keyin-header-icon');
+            const title = document.getElementById('keyin-header-title');
+            const subtitle = document.getElementById('keyin-header-subtitle');
+            const hint = document.getElementById('keyin-tracking-hint');
+            const input = document.getElementById('keyin-tracking');
+            document.getElementById('gnr-mode-banner')?.classList.toggle('hidden', !isGnr);
+
+            if (icon) {
+                icon.className = 'w-10 h-10 rounded-xl flex items-center justify-center text-lg ' + (isGnr ? 'bg-cyan-50 text-cyan-600' : 'bg-blue-50 text-blue-600');
+                icon.innerHTML = isGnr ? '<i class="fa-solid fa-barcode"></i>' : '<i class="fa-solid fa-file-circle-plus"></i>';
+            }
+            if (title) title.textContent = isGnr ? 'Tracking GNR' : 'Document Entry (Key In)';
+            if (subtitle) subtitle.textContent = isGnr ? 'Inter-Building Document Service — ลงทะเบียนเอกสารสำหรับจัดส่งระหว่างอาคาร' : 'ลงทะเบียนสแกนพัสดุและแนบภาพถ่ายหลักฐาน';
+            if (hint) hint.textContent = isGnr
+                ? 'รับเฉพาะ Tracking Number ที่ขึ้นต้นด้วย GNR • ระบบไม่เติม GNR ให้อัตโนมัติ และเก็บเลข 0 ด้านหน้าตามจริง • ตรวจสอบเลขซ้ำกับฐานข้อมูลทั้งระบบ'
+                : 'รองรับ Tracking ทุก Format และเก็บค่าตามที่สแกนได้จริงโดยไม่เติม Prefix • NTLB/NTLC ต้องตามด้วยตัวเลข 14 หลัก (รวม 18 ตัวอักษร)';
+            if (input) input.placeholder = isGnr ? 'สแกน Barcode หรือกรอก Tracking GNR เช่น GNR00001234' : 'สแกน Barcode / QR Code หรือกรอก Tracking ID';
+
+            if (changed) {
+                // Keep whatever the user already typed (never wipe their form), but re-evaluate it
+                // under the rule of the mode they are now in.
+                resetGnrCheckState();
+                setGnrInputVisual('');      // GNR uses its own red border class — clear it explicitly
+                renderGnrFeedback(null);    // and drop any GNR message HTML before the other mode renders
+                renderTrackingValidationUI({ applies: false });
+                if (input && input.value.trim()) handleTrackingBlurOrEnter();
+            }
+            updateGnrSaveButtonState();
+        }
+
+        // Pure: never touches DOM, never converts to Number, never adds a prefix.
+        function validateGnrTracking(rawValue) {
+            const value = String(rawValue == null ? '' : rawValue).replace(/^[\r\n]+|[\r\n]+$/g, '').trim();
+            if (!value) return { state: 'empty', normalized: '' };
+            const head = value.slice(0, GNR_PREFIX.length).toUpperCase();
+            if (value.length < GNR_PREFIX.length && GNR_PREFIX.indexOf(head) === 0) {
+                return { state: 'typing_prefix', normalized: value }; // "G", "GN" — never red mid-prefix
+            }
+            if (head !== GNR_PREFIX) return { state: 'invalid_prefix', normalized: value };
+            const suffix = value.slice(GNR_PREFIX.length);
+            if (!suffix) return { state: 'typing_suffix', normalized: GNR_PREFIX };
+            if (/\s/.test(suffix) || !/\d/.test(suffix)) return { state: 'invalid_number', normalized: GNR_PREFIX + suffix };
+            return { state: 'valid', normalized: GNR_PREFIX + suffix };
+        }
+
+        function resetGnrCheckState() {
+            gnrCheckSeq++;
+            if (gnrCheckTimer) { clearTimeout(gnrCheckTimer); gnrCheckTimer = null; }
+            gnrCheckState = { value: '', status: 'idle', at: 0, result: null };
+            gnrCheckPromise = null;
+        }
+
+        function setGnrInputVisual(kind) {
+            const input = document.getElementById('keyin-tracking');
+            if (!input) return;
+            input.classList.remove('border-rose-400','ring-2','ring-rose-200','bg-rose-50','border-emerald-400','ring-emerald-200','bg-emerald-50','border-rose-500');
+            if (kind === 'error') { input.classList.add('border-rose-500','ring-2','ring-rose-200','bg-rose-50'); input.setAttribute('aria-invalid', 'true'); }
+            else if (kind === 'ok') { input.classList.add('border-emerald-400','ring-2','ring-emerald-200','bg-emerald-50'); input.setAttribute('aria-invalid', 'false'); }
+            else input.setAttribute('aria-invalid', 'false');
+        }
+
+        // Validation feedback lives ONLY in keyin-tracking-feedback — never in the document's
+        // Remarks field (requirement 7: Validation Error kept separate from Remarks).
+        function renderGnrFeedback(kind, html) {
+            const feedback = document.getElementById('keyin-tracking-feedback');
+            if (!feedback) return;
+            if (!kind) { feedback.className = 'hidden text-[11px] mt-1.5 font-bold'; feedback.innerHTML = ''; return; }
+            const cls = {
+                error: 'text-[11px] mt-1.5 font-bold text-rose-600 rounded-lg border border-rose-200 bg-rose-50 p-2.5',
+                ok: 'text-[11px] mt-1.5 font-bold text-emerald-600',
+                info: 'text-[11px] mt-1.5 font-bold text-slate-500'
+            };
+            feedback.className = cls[kind] || cls.info;
+            feedback.innerHTML = html;
+        }
+
+        function renderGnrErrorMessage(key, extraHtml) {
+            const m = GNR_UI_MESSAGES[key] || GNR_UI_MESSAGES.invalid_prefix;
+            setGnrInputVisual('error');
+            renderGnrFeedback('error',
+                '<div class="flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i><div class="min-w-0">' +
+                '<p>' + escapeHtml(m.th) + '</p>' +
+                (m.remark ? '<p class="mt-1 font-semibold">' + escapeHtml(m.remark) + '</p>' : '') +
+                '<p class="mt-1 font-normal text-rose-500">' + escapeHtml(m.en) + '</p>' +
+                (extraHtml || '') + '</div></div>');
+        }
+
+        function buildGnrExistingDetailHtml(existing) {
+            if (!existing) return '';
+            const rows = [
+                ['Tracking Number', existing.trackingId], ['วันที่ลงทะเบียน', existing.registeredAt],
+                ['Current Status', existing.status], ['Route', existing.route], ['Department', existing.department]
+            ].filter(function(r) { return r[1]; });
+            if (!rows.length) return '';
+            return '<div class="mt-2 rounded-md bg-white border border-rose-100 p-2 font-normal text-slate-700 space-y-0.5">' +
+                '<p class="text-[10px] font-bold text-slate-500 uppercase">รายการที่มีอยู่ในระบบ</p>' +
+                rows.map(function(r) { return '<div class="flex gap-2"><span class="w-28 shrink-0 text-slate-500">' + escapeHtml(r[0]) + '</span><span class="min-w-0 break-all font-semibold">' + escapeHtml(String(r[1])) + '</span></div>'; }).join('') +
+                '</div>';
+        }
+
+        // Central renderer — also sets keyInTrackingBlocksSave so the existing Save guard in
+        // submitKeyInForm() keeps working the same way it does for NTLB/NTLC.
+        function renderGnrState() {
+            const input = document.getElementById('keyin-tracking');
+            const v = validateGnrTracking(input ? input.value : '');
+            const st = gnrCheckState;
+            const sameValue = st.value && st.value === v.normalized;
+
+            if (v.state === 'empty') { setGnrInputVisual(''); renderGnrFeedback(null); keyInTrackingBlocksSave = true; }
+            else if (v.state === 'typing_prefix' || v.state === 'typing_suffix') { setGnrInputVisual(''); renderGnrFeedback('info', '<i class="fa-solid fa-keyboard mr-1"></i>กรอก GNR ตามด้วยหมายเลขเอกสาร'); keyInTrackingBlocksSave = true; }
+            else if (v.state === 'invalid_prefix') { renderGnrErrorMessage('invalid_prefix'); keyInTrackingBlocksSave = true; }
+            else if (v.state === 'invalid_number') { renderGnrErrorMessage('invalid_number'); keyInTrackingBlocksSave = true; }
+            else if (sameValue && st.status === 'checking') { setGnrInputVisual(''); renderGnrFeedback('info', '<i class="fa-solid fa-spinner fa-spin mr-1"></i>กำลังตรวจสอบเลขซ้ำกับฐานข้อมูล...'); keyInTrackingBlocksSave = true; }
+            else if (sameValue && st.status === 'duplicate') { renderGnrErrorMessage('duplicate', buildGnrExistingDetailHtml(st.result && st.result.existing)); keyInTrackingBlocksSave = true; }
+            else if (sameValue && st.status === 'error') { renderGnrErrorMessage('check_failed'); keyInTrackingBlocksSave = true; }
+            else if (sameValue && st.status === 'ok') { setGnrInputVisual('ok'); renderGnrFeedback('ok', '<i class="fa-solid fa-circle-check mr-1"></i>Tracking GNR ถูกต้อง และยังไม่มีในระบบ'); keyInTrackingBlocksSave = false; }
+            else { setGnrInputVisual(''); renderGnrFeedback('info', '<i class="fa-regular fa-clock mr-1"></i>รูปแบบถูกต้อง — รอตรวจสอบเลขซ้ำ'); keyInTrackingBlocksSave = true; }
+
+            updateGnrSaveButtonState();
+            return v;
+        }
+
+        // Save is disabled only while a definite problem is on screen (or a check is running).
+        // Empty / network-error states stay clickable so Save can show its reason / retry the check.
+        function updateGnrSaveButtonState() {
+            const button = document.getElementById('keyin-save-btn');
+            if (!button || button.classList.contains('cursor-wait')) return; // never fight setKeyInSaving(true)
+            let block = false;
+            if (keyInMode === 'gnr') {
+                const v = validateGnrTracking(document.getElementById('keyin-tracking')?.value || '');
+                const sameValue = gnrCheckState.value === v.normalized;
+                block = v.state === 'invalid_prefix' || v.state === 'invalid_number' ||
+                    (sameValue && (gnrCheckState.status === 'duplicate' || gnrCheckState.status === 'checking'));
+            }
+            button.disabled = block;
+            button.classList.toggle('opacity-60', block);
+            button.classList.toggle('cursor-not-allowed', block);
+        }
+
+        // One Backend round trip per distinct value. Returns the final gnrCheckState.
+        function runGnrDuplicateCheck(normalized, force) {
+            const st = gnrCheckState;
+            if (!force && st.value === normalized) {
+                if (st.status === 'checking' && gnrCheckPromise) return gnrCheckPromise;
+                if (st.status === 'duplicate') return Promise.resolve(st);
+                if (st.status === 'ok' && (Date.now() - st.at) < GNR_CHECK_REUSE_MS) return Promise.resolve(st);
+            }
+            const seq = ++gnrCheckSeq;
+            gnrCheckState = { value: normalized, status: 'checking', at: Date.now(), result: null };
+            renderGnrState();
+
+            gnrCheckPromise = apiCall('checkTrackingGnr', { trackingId: normalized, authToken: getAuthToken() })
+                .then(function(raw) {
+                    if (handleAuthFailure(raw)) return gnrCheckState;
+                    if (seq !== gnrCheckSeq) return gnrCheckState; // value changed meanwhile — stale answer ignored
+                    let status = 'error';
+                    if (raw && raw.success !== false && raw.checked) status = raw.exists ? 'duplicate' : 'ok';
+                    gnrCheckState = { value: normalized, status: status, at: Date.now(), result: raw || null };
+                    renderGnrState();
+                    return gnrCheckState;
+                })
+                .catch(function(err) {
+                    console.warn('checkTrackingGnr:', normalizeError(err));
+                    if (seq === gnrCheckSeq) {
+                        gnrCheckState = { value: normalized, status: 'error', at: Date.now(), result: null };
+                        renderGnrState();
+                    }
+                    return gnrCheckState;
+                })
+                .finally(function() { if (seq === gnrCheckSeq) gnrCheckPromise = null; });
+            return gnrCheckPromise;
+        }
+
+        // oninput (typing, paste, HID scanner): format feedback is instant; the Backend is only
+        // called once the user pauses (debounce) — never once per character.
+        function handleGnrLiveInput() {
+            if (gnrCheckTimer) { clearTimeout(gnrCheckTimer); gnrCheckTimer = null; }
+            const v = validateGnrTracking(document.getElementById('keyin-tracking')?.value || '');
+            if (gnrCheckState.value !== v.normalized) { gnrCheckSeq++; gnrCheckState = { value: '', status: 'idle', at: 0, result: null }; }
+            renderGnrState();
+            if (v.state === 'valid') {
+                gnrCheckTimer = setTimeout(function() { gnrCheckTimer = null; runGnrDuplicateCheck(v.normalized, false); }, GNR_CHECK_DEBOUNCE_MS);
+            }
+        }
+
+        // blur / Enter / after scan: normalize the prefix case only ("gnr…" → "GNR…") and check now.
+        function handleGnrBlurOrEnter() {
+            if (gnrCheckTimer) { clearTimeout(gnrCheckTimer); gnrCheckTimer = null; }
+            const input = document.getElementById('keyin-tracking');
+            if (!input) return;
+            const v = validateGnrTracking(input.value);
+            if ((v.state === 'valid' || v.state === 'invalid_number') && input.value !== v.normalized) input.value = v.normalized;
+            renderGnrState();
+            if (v.state === 'valid') runGnrDuplicateCheck(v.normalized, false);
+        }
+
+        // Pre-save gate for GNR mode. Resolves true only when the CURRENT value is a valid GNR that
+        // the Backend has confirmed is not registered yet. A network/backend failure blocks Save.
+        async function ensureGnrReadyForSave() {
+            const input = document.getElementById('keyin-tracking');
+            const v = validateGnrTracking(input ? input.value : '');
+            if (v.state === 'empty') { renderGnrErrorMessage('required'); updateGnrSaveButtonState(); input?.focus(); return false; }
+            if (v.state !== 'valid') {
+                if (v.state === 'typing_prefix' || v.state === 'typing_suffix') renderGnrErrorMessage(v.state === 'typing_prefix' ? 'invalid_prefix' : 'invalid_number');
+                else renderGnrState();
+                input?.focus();
+                return false;
+            }
+            if (input && input.value !== v.normalized) input.value = v.normalized;
+            if (gnrCheckTimer) { clearTimeout(gnrCheckTimer); gnrCheckTimer = null; }
+
+            showGlobalLoading('กำลังตรวจสอบ Tracking GNR กับฐานข้อมูล');
+            let st;
+            try { st = await runGnrDuplicateCheck(v.normalized, false); }
+            finally { hideGlobalLoading(); }
+
+            if (!st || st.value !== v.normalized || st.status !== 'ok') {
+                if (st && st.status === 'duplicate') showSystemToast(GNR_UI_MESSAGES.duplicate.th + ' — Tracking Number นี้มีอยู่ในระบบแล้ว', 'error');
+                else showSystemToast(GNR_UI_MESSAGES.check_failed.th, 'error');
+                input?.focus();
+                return false;
+            }
+            return true;
+        }
+
+        // Applies a Backend rejection from saveTrackingGnr (authoritative, under Lock) to the UI.
+        function applyGnrSaveRejection(res, payload) {
+            const value = (res && res.trackingId) || (payload && payload.trackingId) || '';
+            if (res && res.code === 'DUPLICATE_TRACKING') {
+                gnrCheckSeq++;
+                gnrCheckState = { value: value, status: 'duplicate', at: Date.now(), result: res };
+                renderGnrState();
+                return true;
+            }
+            const map = { GNR_TRACKING_REQUIRED: 'required', INVALID_GNR_PREFIX: 'invalid_prefix', INVALID_GNR_NUMBER: 'invalid_number' };
+            if (res && map[res.code]) { renderGnrErrorMessage(map[res.code]); updateGnrSaveButtonState(); return true; }
+            return false;
+        }
+
+        async function submitGnrForm() {
+            if (!requireGas()) return;
+            if (keyInSaveInFlight) return;
+
+            // Same required-field rules as Key In (route, department, sender) — checked first so the
+            // user is never sent to the Backend with an incomplete form.
+            const route = document.getElementById('keyin-route')?.value || '';
+            const department = document.getElementById('keyin-dept')?.value || '';
+            const sender = (document.getElementById('keyin-sender')?.value || '').trim();
+            if (!route || !department) { showSystemToast('ไม่สามารถบันทึกข้อมูลได้ เนื่องจากข้อมูลที่จำเป็นไม่ครบถ้วน: กรุณาเลือกเส้นทางและแผนก', 'error'); return; }
+            if (!sender) { showSystemToast('ไม่สามารถบันทึกข้อมูลได้ เนื่องจากข้อมูลที่จำเป็นไม่ครบถ้วน: กรุณาระบุผู้ส่งเอกสาร', 'error'); return; }
+
+            const ready = await ensureGnrReadyForSave();
+            if (!ready) return;
+
+            const payload = collectKeyInPayload();
+            if (batchActive && batchSavedTrackingIds.some(function(id) { return String(id).toUpperCase() === String(payload.trackingId).toUpperCase(); })) {
+                showSystemToast('Tracking นี้ถูกบันทึกไปแล้วในชุดนี้: ' + payload.trackingId, 'error');
+                return;
+            }
+
+            if (!batchActive) {
+                const summary = document.getElementById('keyin-confirm-summary');
+                if (summary) summary.innerHTML = [
+                    ['ประเภท', 'Tracking GNR (Inter-Building)'], ['Tracking ID', payload.trackingId], ['Sender', payload.senderName || '-'], ['Route', payload.route], ['Department', payload.department], ['Remarks', payload.remarks || '-'], ['รูปพัสดุ', payload.images.length + ' รูป']
+                ].map(x => '<div class="grid grid-cols-3 gap-2 py-2 border-b border-slate-100"><span class="text-xs font-bold text-slate-500">' + escapeHtml(x[0]) + '</span><span class="col-span-2 text-sm text-slate-800 break-words">' + escapeHtml(String(x[1])) + '</span></div>').join('');
+                window.pendingKeyInPayload = payload; document.getElementById('keyin-confirm-modal')?.classList.remove('hidden'); document.body.classList.add('overflow-hidden');
+                return;
+            }
+            performConfirmedKeyInSave(payload);
         }
 
         function registerSuccessfulScan(detail) {
@@ -4267,6 +4603,10 @@
             if (input && (!input.value.trim() || source === 'Barcode' || source === 'QR')) {
                 input.value = tracking;
                 input.dataset.source = source || '';
+                // v5.9.32-GNR: "after Barcode scan" validation timing. Setting .value from script
+                // fires no input event, so GNR mode validates + checks duplicates explicitly here.
+                // Standard Key In behaviour is unchanged.
+                if (keyInMode === 'gnr') handleGnrBlurOrEnter();
             }
 
             updateOcrSummary();
@@ -4660,6 +5000,7 @@
                 // Requirement 3: the resting label always reflects current Batch state — never a
                 // stale cached string — so it correctly shows "บันทึกรายการที่ X / N" once active.
                 renderBatchProgressUI();
+                updateGnrSaveButtonState(); // v5.9.32-GNR: keep Save blocked if a duplicate is still on screen
             }
         }
 
@@ -4861,7 +5202,8 @@
             batchSavedCount = 0;
             batchCurrentIndex = 1;
             batchSavedTrackingIds = [];
-            batchId = 'KEYIN-' + Utilities_formatBatchDate() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+            // v5.9.32-GNR: Batch ID prefix records which menu started the Batch (existing BatchID column, no schema change)
+            batchId = (keyInMode === 'gnr' ? 'GNRBATCH-' : 'KEYIN-') + Utilities_formatBatchDate() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
             renderBatchProgressUI();
         }
 
@@ -4997,10 +5339,14 @@
                 payload.batchTotal = batchTotal;
                 payload.batchSequence = batchCurrentIndex;
             }
+            // v5.9.32-GNR: selects the Save action in performConfirmedKeyInSave(). Not a Sheet
+            // field — saveKeyIn() ignores unknown payload keys, so this never changes KeyIn data.
+            if (keyInMode === 'gnr') payload.registrationType = 'GNR';
             return payload;
         }
 
         function submitKeyInForm() {
+            if (keyInMode === 'gnr') { submitGnrForm(); return; } // v5.9.32-GNR — standard path below unchanged
             if (!requireGas()) return;
 
             // Requirement 1 — CRITICAL: run the full check one more time right here (covers a
@@ -5053,6 +5399,8 @@
             document.getElementById('keyin-tracking').value = '';
             document.getElementById('keyin-document-count').value = 1;
             renderTrackingValidationUI({ applies: false }); // clear NTLB/NTLC feedback for the next item
+            resetGnrCheckState(); // v5.9.32-GNR — next item starts with a clean duplicate-check state
+            updateGnrSaveButtonState();
             scanProgressCount = 0;
             updateScanProgress();
             renderOcrTrackingCandidates([]);
@@ -5062,6 +5410,10 @@
         }
 
         async function performConfirmedKeyInSave(payload) {
+            // v5.9.32-GNR: rapid double-click / double-confirm protection for the shared save path.
+            if (keyInSaveInFlight) return;
+            keyInSaveInFlight = true;
+            const isGnrSave = !!(payload && payload.registrationType === 'GNR');
             setKeyInSaving(true);
             showGlobalLoading('กำลังบันทึกข้อมูล รอสักครู่น้าา');
 
@@ -5069,10 +5421,19 @@
                 // Requirement 7: Frontend NEVER advances the Batch counter until the Backend
                 // responds verified:true — LockService + duplicate check + flush + read-back all
                 // happen server-side inside saveKeyIn().
-                const raw = await apiCall('saveKeyIn', payload);
+                // v5.9.32-GNR: saveTrackingGnr = GNR rule + the same saveKeyIn() on the Backend.
+                const raw = await apiCall(isGnrSave ? 'saveTrackingGnr' : 'saveKeyIn', payload);
                 const res = normalizeResponse(raw, 'บันทึก KeyIn ไม่สำเร็จ');
 
                 if (handleAuthFailure(res)) return;
+
+                if (isGnrSave && (!res.success || !res.verified) && applyGnrSaveRejection(res, payload)) {
+                    // Duplicate / invalid GNR: red inline warning is shown on the Tracking field;
+                    // nothing was written; every other field the user filled stays as-is.
+                    showSystemToast((res.message || 'ไม่สามารถบันทึกข้อมูลได้') + (res.remark ? ' — ' + res.remark : ''), 'error');
+                    document.getElementById('keyin-tracking')?.focus();
+                    return;
+                }
 
                 if (!res.success || !res.verified) {
                     // Requirement 6: a rejected/duplicate item must NOT advance the Batch counter —
@@ -5193,6 +5554,7 @@
                 // Do not clear form/images on any error.
                 showSystemToast('บันทึกไม่สำเร็จ: ' + normalizeError(err) + ' • ข้อมูลยังอยู่ในฟอร์ม', 'error');
             } finally {
+                keyInSaveInFlight = false;
                 setKeyInSaving(false);
                 hideGlobalLoading();
             }
