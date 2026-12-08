@@ -1630,6 +1630,24 @@
                             </div>
                         </div>
 
+                        <!-- v5.9.33-GNR: Tracking type filter (segmented control). Filters the list already loaded
+                             once by getDepartmentStatusSummary — no reload, no extra API call. Default = All Tracking. -->
+                        <div class="mb-4">
+                            <p class="block text-xs font-bold text-slate-700 mb-1.5">ประเภท Tracking / Tracking Type</p>
+                            <div role="radiogroup" aria-label="ประเภท Tracking" class="inline-flex w-full sm:w-auto p-1 bg-slate-100 border border-slate-200 rounded-xl gap-1">
+                                <button type="button" id="deptstatus-type-all" role="radio" aria-checked="true" onclick="setDeptStatusTrackingType('ALL')"
+                                    class="deptstatus-type-btn flex-1 sm:flex-none min-h-[40px] px-3 sm:px-4 whitespace-nowrap rounded-lg text-xs font-bold transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-layer-group"></i> All Tracking
+                                    <span id="deptstatus-type-all-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md">-</span>
+                                </button>
+                                <button type="button" id="deptstatus-type-gnr" role="radio" aria-checked="false" onclick="setDeptStatusTrackingType('GNR')"
+                                    class="deptstatus-type-btn flex-1 sm:flex-none min-h-[40px] px-3 sm:px-4 whitespace-nowrap rounded-lg text-xs font-bold transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-barcode"></i> Tracking GNR
+                                    <span id="deptstatus-type-gnr-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md">-</span>
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- Requirement 1 (v5.9.27): search first, Department filter still available and combinable -->
                         <div class="mb-4 max-w-xl">
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">ค้นหา / Search</label>
@@ -1704,6 +1722,13 @@
                 <section id="page-track" class="page-section hidden max-w-4xl mx-auto bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200/80 animate-fade-in">
                     <h3 class="text-lg font-bold text-slate-800 mb-1">Track &amp; Trace</h3>
                     <p class="text-xs text-slate-500 mb-6">ค้นหาและติดตามสถานะพัสดุ</p>
+
+                    <!-- v5.9.33-GNR: Track & Trace searches ONE Tracking; the filtered LIST lives in ตรวจสอบสถานะเอกสาร. These open it pre-filtered. -->
+                    <div class="flex flex-wrap items-center gap-2 mb-4 text-xs">
+                        <span class="font-bold text-slate-500">ดูรายการเอกสาร:</span>
+                        <button type="button" onclick="openDeptStatusWithTrackingType('ALL')" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-slate-600 font-bold hover:border-teal-300 hover:text-teal-700 transition"><i class="fa-solid fa-layer-group"></i> All Tracking</button>
+                        <button type="button" onclick="openDeptStatusWithTrackingType('GNR')" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-cyan-200 bg-cyan-50 text-cyan-700 font-bold hover:bg-cyan-100 transition"><i class="fa-solid fa-barcode"></i> Tracking GNR</button>
+                    </div>
 
                     <div class="flex gap-2 mb-6">
                         <input type="text" id="track-search-input" placeholder="สแกนหรือระบุ Tracking / Barcode..." class="flex-1 border border-slate-200 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -2037,6 +2062,7 @@
 
         // Requirement 4: Department Status Monitor — loaded once, filtered in Browser.
         let deptStatusData = null;
+        let deptStatusTrackingType = 'ALL'; // v5.9.33-GNR — 'ALL' | 'GNR' (ตรวจสอบสถานะเอกสาร type filter)
 
         // Requirement 5: Report — loaded once per Month selected.
         let reportSummaryData = null;
@@ -2363,6 +2389,7 @@
             esignPendingItems = []; esignQueueAllItems = []; esignQueueLoadedAt = 0;
             if (typeof signaturePad !== 'undefined' && signaturePad) signaturePad.clear();
             deptStatusData = null;
+            deptStatusTrackingType = 'ALL'; // v5.9.33-GNR: next user always starts at the default view
             reportSummaryData = null;
             evidenceCaptureQueueItems = []; evidenceCaptureActiveTracking = null; evidenceCaptureNewImages = [];
             if (typeof returnSignaturePad !== 'undefined' && returnSignaturePad) returnSignaturePad.clear();
@@ -2656,7 +2683,7 @@
         // running the same Code.gs as this HTML file — most commonly because Code.gs was edited
         // but "Deploy > New version" was never pushed. This is exactly the kind of drift that
         // otherwise surfaces as confusing, hard-to-explain bugs.
-        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.32-GNR';
+        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.33-GNR';
 
         async function loadBackendCapabilities() {
             try {
@@ -7336,16 +7363,10 @@
 
                 deptStatusData = res; // single load — Department switches below filter this in Browser only.
 
-                const setText = function(id, value) {
-                    const el = document.getElementById(id);
-                    if (el) el.textContent = Number(value || 0).toLocaleString('th-TH');
-                };
-                setText('deptstatus-kpi-total', res.summary.total);
-                setText('deptstatus-kpi-pending', res.summary.pending);
-                setText('deptstatus-kpi-delivered', res.summary.delivered);
-                setText('deptstatus-kpi-returned', res.summary.returned);
-                const deptsEl = document.getElementById('deptstatus-kpi-depts');
-                if (deptsEl) deptsEl.textContent = res.summary.departmentsPending + ' / ' + res.summary.totalDepartments;
+                // v5.9.33-GNR: overview KPIs moved into renderDeptStatusOverview() so the Tracking
+                // type filter can re-scope them without another API call. In 'ALL' it writes the
+                // exact same res.summary values as before.
+                renderDeptStatusOverview();
 
                 // Requirement 2.1: default view (All Departments) renders immediately — no
                 // department selection required first.
@@ -7360,6 +7381,100 @@
                 if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center text-rose-500 py-8">โหลดข้อมูลไม่สำเร็จ</td></tr>';
                 if (cardList) cardList.innerHTML = '<div class="text-center text-rose-500 text-xs py-8">โหลดข้อมูลไม่สำเร็จ</div>';
             }
+        }
+
+        /** ===================== TRACKING GNR FILTER (v5.9.33-GNR) ===================== **/
+        // 'ALL' = every Tracking type (v5.9.31 behaviour, the default). 'GNR' = only TrackingIDs
+        // that START WITH "GNR" after the system's normalization (trim; prefix compared
+        // case-insensitively, the same rule saveTrackingGnr/duplicate check use). Never a
+        // "contains" match: "RYGNR123TH" is not a GNR document. Works on every KeyIn row,
+        // old or new, whichever menu registered it. Pure in-Browser filter — no API call.
+
+        function isGnrTrackingId(trackingId) {
+            return String(trackingId == null ? '' : trackingId).trim().slice(0, 3).toUpperCase() === 'GNR';
+        }
+
+        function getDeptStatusTypeScopedItems() {
+            const all = (deptStatusData && deptStatusData.items) || [];
+            return deptStatusTrackingType === 'GNR' ? all.filter(function(item) { return isGnrTrackingId(item.trackingId); }) : all;
+        }
+
+        function renderDeptStatusTypeControl() {
+            [['ALL', 'deptstatus-type-all'], ['GNR', 'deptstatus-type-gnr']].forEach(function(pair) {
+                const btn = document.getElementById(pair[1]);
+                if (!btn) return;
+                const active = deptStatusTrackingType === pair[0];
+                btn.setAttribute('aria-checked', active ? 'true' : 'false');
+                btn.classList.toggle('bg-white', active);
+                btn.classList.toggle('shadow-sm', active);
+                btn.classList.toggle('text-teal-700', active);
+                btn.classList.toggle('ring-1', active);
+                btn.classList.toggle('ring-teal-200', active);
+                btn.classList.toggle('text-slate-500', !active);
+                btn.classList.toggle('hover:text-slate-700', !active);
+                const badge = btn.querySelector('span');
+                if (badge) badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-md ' + (active ? 'bg-teal-50 text-teal-700' : 'bg-slate-200 text-slate-500');
+            });
+            const all = (deptStatusData && deptStatusData.items) || null;
+            const allCount = document.getElementById('deptstatus-type-all-count');
+            const gnrCount = document.getElementById('deptstatus-type-gnr-count');
+            if (allCount) allCount.textContent = all ? all.length.toLocaleString('th-TH') : '-';
+            if (gnrCount) gnrCount.textContent = all ? all.filter(function(i) { return isGnrTrackingId(i.trackingId); }).length.toLocaleString('th-TH') : '-';
+        }
+
+        // Overview KPI cards. 'ALL' → the Backend's own res.summary, unchanged from v5.9.31.
+        // 'GNR' → the same definitions, counted over GNR rows only, so the cards never show
+        // all-type totals beside a GNR-only list.
+        function renderDeptStatusOverview() {
+            if (!deptStatusData) return;
+            const setText = function(id, value) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = Number(value || 0).toLocaleString('th-TH');
+            };
+            const deptsEl = document.getElementById('deptstatus-kpi-depts');
+            const summary = deptStatusData.summary || {};
+
+            if (deptStatusTrackingType !== 'GNR') {
+                setText('deptstatus-kpi-total', summary.total);
+                setText('deptstatus-kpi-pending', summary.pending);
+                setText('deptstatus-kpi-delivered', summary.delivered);
+                setText('deptstatus-kpi-returned', summary.returned);
+                if (deptsEl) deptsEl.textContent = summary.departmentsPending + ' / ' + summary.totalDepartments;
+                return;
+            }
+
+            let total = 0, pending = 0, delivered = 0, returned = 0;
+            const pendingDepts = {};
+            getDeptStatusTypeScopedItems().forEach(function(item) {
+                const s = String(item.status || '').toLowerCase();
+                const isDelivered = s === 'delivered' || s === 'signed' || s === 'signed / delivered';
+                const isReturned = s === 'returned' || s === 'return';
+                total++;
+                if (isDelivered) delivered++;
+                else if (isReturned) returned++;
+                else { pending++; pendingDepts[String(item.department || '')] = true; }
+            });
+            setText('deptstatus-kpi-total', total);
+            setText('deptstatus-kpi-pending', pending);
+            setText('deptstatus-kpi-delivered', delivered);
+            setText('deptstatus-kpi-returned', returned);
+            if (deptsEl) deptsEl.textContent = Object.keys(pendingDepts).length + ' / ' + (summary.totalDepartments || 0);
+        }
+
+        function setDeptStatusTrackingType(type) {
+            const next = type === 'GNR' ? 'GNR' : 'ALL';
+            deptStatusTrackingType = next;
+            renderDeptStatusTypeControl();
+            if (!deptStatusData) return; // still loading — the existing loading line is showing; applied when data arrives
+            renderDeptStatusOverview();
+            renderDepartmentStatusDetail();
+        }
+
+        // Entry point from Track & Trace: opens this list already filtered to the chosen type.
+        function openDeptStatusWithTrackingType(type) {
+            deptStatusTrackingType = type === 'GNR' ? 'GNR' : 'ALL';
+            navigateTo('deptstatus'); // loads data as before; render uses the type set above
+            renderDeptStatusTypeControl();
         }
 
         function clearDeptStatusDateFilter() {
@@ -7400,10 +7515,15 @@
 
             if (!deptStatusData) return; // still loading / failed — loadDepartmentStatusMonitor already shows that state
 
+            renderDeptStatusTypeControl(); // v5.9.33-GNR: keep toggle state/counts in sync with the loaded data
+
             // Requirement 1: Department AND Date AND Search filter together, entirely in the
             // Browser from the array already loaded once by loadDepartmentStatusMonitor() —
             // never a new API call just because any filter changed (Performance).
-            const allItems = deptStatusData.items || [];
+            // v5.9.33-GNR: the Tracking type filter is applied FIRST, then the existing filters
+            // run unchanged on its result. In 'ALL' this is the full array, exactly as before.
+            const isGnrView = deptStatusTrackingType === 'GNR';
+            const allItems = getDeptStatusTypeScopedItems();
             const items = allItems.filter(function(item) {
                 if (department !== '__ALL__' && String(item.department || '').trim() !== department) return false;
                 if (dateFilter && !isSameCalendarDateJs(dateFilter, item.registeredTime || item.timestamp)) return false;
@@ -7447,13 +7567,15 @@
             setNum('deptstatus-detail-intransit', inTransit);
             setNum('deptstatus-detail-awaitingesign', awaitingEsign);
 
-            const emptyMessage = !allItems.length
-                ? 'ยังไม่มีรายการเอกสารในระบบ'
-                : (department === '__ALL__' ? 'ยังไม่มีรายการเอกสารในระบบ' : 'ไม่พบรายการเอกสารของแผนก ' + department);
+            const emptyMessage = isGnrView
+                ? 'ไม่พบรายการ Tracking GNR ตามเงื่อนไขที่ค้นหา' // v5.9.33-GNR — required wording
+                : (!allItems.length
+                    ? 'ยังไม่มีรายการเอกสารในระบบ'
+                    : (department === '__ALL__' ? 'ยังไม่มีรายการเอกสารในระบบ' : 'ไม่พบรายการเอกสารของแผนก ' + department));
 
             if (statusLine) {
                 statusLine.textContent = items.length
-                    ? 'พบทั้งหมด ' + items.length.toLocaleString('th-TH') + ' รายการ'
+                    ? 'พบทั้งหมด ' + items.length.toLocaleString('th-TH') + ' รายการ' + (isGnrView ? ' (เฉพาะ Tracking GNR)' : '')
                     : emptyMessage;
             }
 
