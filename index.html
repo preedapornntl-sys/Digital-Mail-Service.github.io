@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>NTL | Digital Mail Service</title>
     <!-- Tailwind CSS & FontAwesome Icons -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
@@ -496,6 +496,43 @@
         body.role-staff .admin-only { display: none !important; }
 
         .theme-toggle-btn i { transition: transform .3s ease; }
+
+        /* ===== v5.9.35 — System-wide responsive / touch / a11y (additive, no layout rewrite) ===== */
+        /* iOS zooms into any input under 16px on focus — keep inputs at 16px on small screens. */
+        @media (max-width: 640px) {
+            input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"],
+            input[type="date"], input[type="tel"], input:not([type]), select, textarea { font-size: 16px !important; }
+        }
+        /* Touch devices: 44px minimum touch target for form controls. */
+        @media (pointer: coarse) {
+            select, input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"],
+            input[type="date"], input[type="tel"], input:not([type]) { min-height: 44px; }
+            input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
+        }
+        /* Every modal fits the visible screen (incl. iOS dynamic toolbar / virtual keyboard) and scrolls inside. */
+        [id$="-modal"]:not(.hidden) > div { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+        /* Long words / IDs never push the page sideways. */
+        .page-section { overflow-wrap: anywhere; }
+        .page-section table { overflow-wrap: normal; }
+        /* Respect users who ask the OS for less motion. */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+        /* Visible keyboard focus everywhere (mouse clicks unaffected). */
+        :focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+
+        /* v5.9.35 — Dark Mode coverage for classes used by Tracking GNR / Bulk Key In / Soft Delete. */
+        body.dark-mode .text-cyan-400, body.dark-mode .text-cyan-600, body.dark-mode .text-cyan-700 { color: #67e8f9 !important; }
+        body.dark-mode .border-cyan-200, body.dark-mode .border-cyan-300 { border-color: rgba(6,182,212,0.45) !important; }
+        body.dark-mode .text-orange-700 { color: #fdba74 !important; }
+        body.dark-mode .border-orange-200 { border-color: rgba(249,115,22,0.45) !important; }
+        body.dark-mode .border-rose-400, body.dark-mode .border-rose-500 { border-color: #f43f5e !important; }
+        body.dark-mode .border-emerald-400 { border-color: #34d399 !important; }
+        body.dark-mode .ring-teal-200, body.dark-mode .ring-indigo-200, body.dark-mode .ring-rose-300 { --tw-ring-color: rgba(99,102,241,0.5) !important; }
+        body.dark-mode .bg-rose-50\/40 { background-color: rgba(244,63,94,0.10) !important; }
+        body.dark-mode .bg-emerald-50\/40 { background-color: rgba(16,185,129,0.10) !important; }
+        body.dark-mode .bg-white\/60 { background-color: rgba(15,23,42,0.6) !important; }
+        body.dark-mode .bulk-cell, body.dark-mode #doc-delete-reason { color: #e2e8f0; }
     </style>
 </head>
 <body class="app-viewport-height bg-slate-900 font-sans text-slate-800 overflow-hidden antialiased selection:bg-indigo-500 selection:text-white">
@@ -1326,10 +1363,22 @@
                                 <p class="text-xs text-slate-500">Multiple Document Registration • ลงทะเบียนเอกสารหลายรายการ</p>
                             </div>
                         </div>
-                        <button type="button" onclick="downloadBulkKeyInTemplate()" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-bold hover:bg-emerald-100 transition">
-                            <i class="fa-solid fa-file-excel"></i> Download Excel Template <span class="hidden sm:inline font-normal text-emerald-600">• ดาวน์โหลดแบบฟอร์ม Excel</span>
-                        </button>
+                        <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                            <button type="button" onclick="downloadBulkKeyInTemplate()" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-bold hover:bg-emerald-100 transition">
+                                <i class="fa-solid fa-file-excel"></i> Download Excel Template
+                            </button>
+                            <!-- v5.9.35 — Excel File Import (.xlsx read in this browser only; never uploaded or stored) -->
+                            <button type="button" onclick="document.getElementById('bulk-import-input').click()" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition">
+                                <i class="fa-solid fa-file-import"></i> Import Excel File
+                            </button>
+                            <input type="file" id="bulk-import-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" onchange="handleBulkImportInput(this)">
+                        </div>
                     </div>
+                    <div id="bulk-dropzone" class="hidden md:flex items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 bg-white/60 px-4 py-3 text-xs text-slate-500 transition" ondragover="handleBulkDragOver(event)" ondragleave="handleBulkDragLeave(event)" ondrop="handleBulkDrop(event)">
+                        <i class="fa-solid fa-cloud-arrow-up text-lg text-slate-400" aria-hidden="true"></i>
+                        <span>ลากไฟล์ Excel (.xlsx) มาวางที่นี่ เพื่อนำเข้าข้อมูลลงตาราง — ระบบยังไม่บันทึกจนกว่าจะกด Validate และ Save</span>
+                    </div>
+                    <p id="bulk-import-file" class="hidden text-xs text-slate-600 -mt-2"></p>
 
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
                         <!-- Section 2: Document Type -->
@@ -1394,7 +1443,7 @@
                                 <button type="button" data-bulk-filter="INVALID" onclick="setBulkFilter('INVALID')" class="bulk-filter-btn min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap">Invalid Records</button>
                             </div>
                             <div class="flex flex-wrap gap-2 lg:ml-auto">
-                                <button type="button" id="bulk-undo-btn" onclick="undoBulkLastPaste()" disabled class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fa-solid fa-rotate-left"></i> Undo Last Paste</button>
+                                <button type="button" id="bulk-undo-btn" onclick="undoBulkLastPaste()" disabled class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fa-solid fa-rotate-left"></i> Undo Last Paste / Import</button>
                                 <button type="button" onclick="clearBulkFocusedCell()" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-eraser"></i> Clear Cell</button>
                                 <button type="button" onclick="deleteBulkSelectedRows()" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-rose-200 bg-white text-xs font-bold text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash-can"></i> Delete Selected</button>
                             </div>
@@ -1587,7 +1636,7 @@
                         <div class="border-t border-slate-100 mt-6 pt-5">
                             <p class="text-sm font-bold text-slate-700 mb-2"><i class="fa-regular fa-paper-plane mr-1.5 text-slate-400"></i>ทดสอบการส่ง Email</p>
                             <div class="flex flex-col sm:flex-row gap-2.5">
-                                <select id="automail-test-department" class="flex-1 border border-slate-200 p-3 rounded-xl text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <select id="automail-test-department" class="flex-1 min-w-0 border border-slate-200 p-3 rounded-xl text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
                                     <option value="">-- เลือกแผนก --</option>
                                 </select>
                                 <button type="button" id="automail-test-btn" onclick="sendAutoMailTest()" class="btn-nav btn-nav-secondary sm:w-52 shrink-0">ส่ง Email ทดสอบ</button>
@@ -1861,10 +1910,11 @@
                                         <th class="text-left font-bold px-4 py-3">Current Location</th>
                                         <th class="text-right font-bold px-4 py-3">Qty</th>
                                         <th class="text-left font-bold px-4 py-3">Status</th>
+                                        <th class="admin-only text-center font-bold px-4 py-3">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="deptstatus-table-body" class="divide-y divide-slate-100">
-                                    <tr><td colspan="7" class="text-center text-slate-400 py-8"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดข้อมูลเอกสาร...</td></tr>
+                                    <tr><td colspan="8" class="text-center text-slate-400 py-8"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดข้อมูลเอกสาร...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -1889,8 +1939,8 @@
                     </div>
 
                     <div class="flex gap-2 mb-6">
-                        <input type="text" id="track-search-input" placeholder="สแกนหรือระบุ Tracking / Barcode..." class="flex-1 border border-slate-200 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <button onclick="searchTracking()" class="bg-emerald-600 text-white px-6 rounded-xl font-bold text-sm hover:bg-emerald-700 transition cursor-pointer">ค้นหา</button>
+                        <input type="text" id="track-search-input" placeholder="สแกนหรือระบุ Tracking / Barcode..." class="flex-1 min-w-0 border border-slate-200 p-3 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="searchTracking()" class="shrink-0 min-h-[44px] bg-emerald-600 text-white px-4 sm:px-6 rounded-xl font-bold text-sm hover:bg-emerald-700 transition cursor-pointer">ค้นหา</button>
                     </div>
 
                     <div id="track-result" class="hidden border border-slate-100 rounded-2xl p-5 md:p-6 bg-slate-50 cursor-pointer hover:border-emerald-200 transition" onclick="handleTrackCardClick(event)">
@@ -1909,6 +1959,8 @@
                             </div>
                         </button>
                         <div id="track-detail-panel" class="pt-4">
+                            <!-- v5.9.35 — shown only for a soft-deleted (Cancelled) document -->
+                            <div id="track-cancelled-banner" class="hidden mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700" role="status"></div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-xs">
                                 <div class="bg-white rounded-xl border border-slate-100 p-3 sm:col-span-2"><p class="text-slate-400 font-bold">Current Location</p><p id="result-track-location" class="font-black text-emerald-700 mt-1 text-sm">-</p></div>
                                 <div class="bg-white rounded-xl border border-slate-100 p-3"><p class="text-slate-400 font-bold">ผู้ส่งเอกสาร / Sender</p><p id="result-track-sender" class="font-bold text-slate-700 mt-1">-</p></div>
@@ -2430,6 +2482,13 @@
 
             apiPending.delete(data.requestId);
             clearTimeout(pending.timer);
+            // v5.9.35 — real timings: total (browser) vs backend (Apps Script, from the envelope);
+            // network+platform overhead = total − backend.
+            try {
+                const totalMs = performance.now() - pending.startedAt;
+                const backendMs = data.perf && typeof data.perf.backendMs === 'number' ? data.perf.backendMs : null;
+                ntlPerfRecord({ kind: 'api', name: pending.action, totalMs: totalMs, backendMs: backendMs, ok: data.ok !== false && !(data.result && data.result.success === false) });
+            } catch (perfErr) { /* measurement must never break a request */ }
 
             if (data.ok === false) {
                 pending.reject(new Error(data.error || 'API request failed'));
@@ -2455,7 +2514,79 @@
             return (prefix || 'REQ') + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
         }
 
+        /** ===================== PERFORMANCE MEASUREMENT (v5.9.35) ===================== **/
+        // Real measurements only — nothing here estimates or simulates a time. Kept in memory
+        // (last 500 events, this browser tab only). Admin: Ctrl+Alt+P opens the report.
+        const NTL_PERF_MAX = 500;
+        const ntlPerfEvents = [];
+        function ntlPerfRecord(evt) {
+            evt.at = new Date().toISOString();
+            evt.totalMs = Math.round(evt.totalMs);
+            ntlPerfEvents.push(evt);
+            if (ntlPerfEvents.length > NTL_PERF_MAX) ntlPerfEvents.shift();
+        }
+        function ntlPercentile(values, p) {
+            if (!values.length) return null;
+            const sorted = values.slice().sort(function(a, b) { return a - b; });
+            return sorted[Math.min(sorted.length - 1, Math.ceil(p / 100 * sorted.length) - 1)];
+        }
+        function ntlPerfSummary() {
+            const groups = {};
+            ntlPerfEvents.forEach(function(e) {
+                const key = e.kind + ':' + e.name;
+                (groups[key] = groups[key] || { kind: e.kind, name: e.name, total: [], backend: [], fail: 0 });
+                groups[key].total.push(e.totalMs);
+                if (e.backendMs != null) groups[key].backend.push(e.backendMs);
+                if (!e.ok) groups[key].fail++;
+            });
+            return Object.keys(groups).map(function(k) {
+                const g = groups[k];
+                const p95 = ntlPercentile(g.total, 95);
+                const b95 = ntlPercentile(g.backend, 95);
+                return { kind: g.kind, name: g.name, count: g.total.length, failed: g.fail,
+                    p50: ntlPercentile(g.total, 50), p95: p95, max: Math.max.apply(null, g.total),
+                    backendP95: b95, networkP95: (p95 != null && b95 != null) ? Math.max(0, p95 - b95) : null,
+                    within5s: p95 != null ? p95 <= 5000 : null };
+            }).sort(function(a, b) { return (b.p95 || 0) - (a.p95 || 0); });
+        }
+        window.ntlPerf = {
+            events: ntlPerfEvents,
+            summary: ntlPerfSummary,
+            report: function() { console.table(ntlPerfSummary()); return ntlPerfSummary(); },
+            downloadCsv: function() {
+                const rows = [['kind', 'name', 'totalMs', 'backendMs', 'networkMs', 'ok', 'note', 'at']].concat(ntlPerfEvents.map(function(e) {
+                    return [e.kind, e.name, e.totalMs, e.backendMs == null ? '' : e.backendMs, e.backendMs == null ? '' : Math.max(0, e.totalMs - e.backendMs), e.ok, e.note || '', e.at];
+                }));
+                const blob = new Blob(['\uFEFF' + rows.map(function(r) { return r.map(function(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'NTL_Performance_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv'; document.body.appendChild(a); a.click();
+                setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+            }
+        };
+
+        // Read-only actions: identical concurrent requests share ONE in-flight call (e.g. a page
+        // opened twice quickly). Writes are never de-duplicated here (they have their own guards).
+        const NTL_DEDUPE_READ_ACTIONS = ['getDepartmentStatusSummary', 'getDashboardStats', 'getDashboardDetails', 'getOperationsSummary', 'getEsignQueue',
+            'getPendingEsignDepartments', 'getPendingEsignByDepartment', 'getEvidenceCaptureQueue', 'getMyWorkToday', 'getRecentActivity', 'getNotifications',
+            'getReportSummary', 'getDepartmentMonthlyVolume', 'getRecipientMaster', 'searchTracking', 'getSystemVersion', 'getAutoMailSettings', 'getLineSettings'];
+        const ntlInflightReads = new Map();
+
         function apiCall(action, payload, options) {
+            if (NTL_DEDUPE_READ_ACTIONS.indexOf(action) !== -1) {
+                let key;
+                try { key = action + '|' + JSON.stringify(payload || {}); } catch (e) { key = ''; }
+                if (key && ntlInflightReads.has(key)) return ntlInflightReads.get(key);
+                const promise = apiCallRaw(action, payload, options);
+                if (key) {
+                    ntlInflightReads.set(key, promise);
+                    const clear = function() { ntlInflightReads.delete(key); };
+                    promise.then(clear, clear);
+                }
+                return promise;
+            }
+            return apiCallRaw(action, payload, options);
+        }
+
+        function apiCallRaw(action, payload, options) {
             if (!isApiConfigured()) {
                 return Promise.reject(new Error('ยังไม่ได้ตั้งค่า GAS_WEB_APP_URL'));
             }
@@ -2496,12 +2627,17 @@
                 document.body.appendChild(form);
 
                 const timer = setTimeout(function() {
+                    const p = apiPending.get(requestId);
+                    if (p) ntlPerfRecord({ kind: 'api', name: action, totalMs: performance.now() - p.startedAt, backendMs: null, ok: false, note: 'timeout' });
                     apiPending.delete(requestId);
                     try { form.remove(); iframe.remove(); } catch (e) {}
                     reject(new Error('เชื่อมต่อ Backend ไม่สำเร็จหรือใช้เวลานานเกินไป'));
                 }, timeoutMs);
 
+                const perfStartedAt = performance.now();
                 apiPending.set(requestId, {
+                    action: action,
+                    startedAt: perfStartedAt,
                     resolve: function(value) {
                         try { form.remove(); iframe.remove(); } catch (e) {}
                         resolve(value);
@@ -2857,7 +2993,7 @@
         // running the same Code.gs as this HTML file — most commonly because Code.gs was edited
         // but "Deploy > New version" was never pushed. This is exactly the kind of drift that
         // otherwise surfaces as confusing, hard-to-explain bugs.
-        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.34-Bulk_KeyIn';
+        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.35';
 
         async function loadBackendCapabilities() {
             try {
@@ -6434,7 +6570,7 @@
                             : '') +
                     '</div>' +
                     '<button type="button" onclick="event.preventDefault(); event.stopPropagation(); confirmDeleteKeyInRecord(\'' + escapeHtml(item.trackingId).replace(/'/g, "\\'") + '\');" ' +
-                    'title="ลบเอกสาร (กรอกผิด)" class="shrink-0 self-start w-8 h-8 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center">' +
+                    'title="ลบรายการเอกสาร" aria-label="ลบรายการเอกสาร" class="admin-only shrink-0 self-start w-10 h-10 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center">' +
                     '<i class="fa-regular fa-trash-can text-sm"></i></button>' +
                 '</label>';
             }).join('');
@@ -6502,6 +6638,10 @@
         let deleteKeyInPendingTrackingId = '';
 
         function confirmDeleteKeyInRecord(trackingId) {
+            // v5.9.35 — the E-Sign trash button now opens the shared Soft Delete confirmation
+            // (reason + checkbox, Admin-only). The old quick modal below is kept but unused.
+            const esItem = (esignPendingItems || []).concat(esignQueueAllItems || []).find(function(x) { return x.trackingId === trackingId; });
+            if (typeof openDocumentDeleteModal === 'function') { openDocumentDeleteModal(esItem || { trackingId: trackingId }, 'ESIGN'); return; }
             deleteKeyInPendingTrackingId = trackingId;
             const label = document.getElementById('delete-keyin-tracking-label');
             if (label) label.textContent = formatTrackingFriendlyLabel(trackingId) + (isInternalTrackingReference(trackingId) ? ' (Ref: ' + trackingId + ')' : '');
@@ -8045,7 +8185,7 @@
 
         // Writes pasted rows from the start row downward (skips Saved rows, skips blank pasted lines,
         // grows the table up to BULK_MAX_ROWS). Takes an Undo snapshot first.
-        function applyBulkPaste(dataRows, mapping, startRowId, fromTop) {
+        function applyBulkPaste(dataRows, mapping, startRowId, fromTop, sourceLabel, extraNotes) {
             if (bulkFilter !== 'ALL') bulkFilter = 'ALL';
             bulkUndoSnapshot = JSON.stringify({ rows: bulkRows, seq: bulkRowSeq });
             let idx = Math.max(0, bulkRows.findIndex(function(r) { return r.id === startRowId; }));
@@ -8076,8 +8216,9 @@
             bulkRows.forEach(function(r) { if (r.status === 'dupbatch') markBulkRowPending(r); });
             renderBulkTable();
 
-            const notes = ['วางข้อมูลแล้ว ' + written + ' แถว (' + mapping.filter(Boolean).map(function(f) { return BULK_FIELD_LABELS[f]; }).join(' → ') + ') — ยังไม่ได้บันทึก กรุณากด Validate Data'];
+            const notes = [(sourceLabel || 'วางข้อมูลแล้ว') + ' ' + written + ' แถว (' + mapping.filter(Boolean).map(function(f) { return BULK_FIELD_LABELS[f]; }).join(' → ') + ') — ยังไม่ได้บันทึก กรุณากด Validate Data'];
             let tone = 'info';
+            (extraNotes || []).forEach(function(n) { notes.push(n.text); if (n.tone === 'error' || (n.tone === 'warn' && tone === 'info')) tone = n.tone; });
             if (skippedBlank) notes.push('ข้ามบรรทัดว่าง ' + skippedBlank + ' บรรทัด');
             if (truncated) { notes.push('ไม่ได้วาง ' + truncated + ' แถว เพราะตารางรองรับสูงสุด ' + BULK_MAX_ROWS + ' แถว — บันทึกชุดนี้ก่อนแล้วจึงวางส่วนที่เหลือ'); tone = 'warn'; }
             if (sciCount) { notes.push('พบ ' + sciCount + ' รายการที่ Excel แปลงเป็น Scientific (เช่น 1.23E+11) — ระบบไม่เดาเลขเดิม กรุณาตั้งคอลัมน์ Tracking เป็น Text ใน Excel แล้วคัดลอกใหม่'); tone = 'error'; }
@@ -8485,6 +8626,238 @@
             setTimeout(function() { URL.revokeObjectURL(url); a.remove(); }, 1000);
         }
 
+        // ---------- Excel File Import (v5.9.35) ----------
+        // .xlsx = ZIP of XML. Read entirely in this browser with the built-in DecompressionStream
+        // (no library, no CDN, nothing uploaded, nothing stored in Drive). Formulas are never
+        // evaluated; macros (.xlsm) are not accepted. Values are kept as TEXT end to end.
+        const BULK_IMPORT_MAX_BYTES = 5 * 1024 * 1024;          // 5 MB file
+        const BULK_IMPORT_MAX_UNZIPPED = 40 * 1024 * 1024;      // zip-bomb guard
+        const BULK_IMPORT_PREFERRED_SHEET = 'Bulk Key In';      // sheet name in the system template
+        let bulkImportFileName = '';
+
+        function bulkImportSupported() { return typeof DecompressionStream === 'function' && typeof DOMParser === 'function'; }
+
+        async function bulkInflateRaw(bytes) {
+            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            const reader = stream.getReader(); const parts = []; let size = 0;
+            for (;;) {
+                const r = await reader.read(); if (r.done) break;
+                size += r.value.length; if (size > BULK_IMPORT_MAX_UNZIPPED) throw new Error('FILE_TOO_LARGE_UNZIPPED');
+                parts.push(r.value);
+            }
+            const out = new Uint8Array(size); let o = 0; parts.forEach(function(p) { out.set(p, o); o += p.length; });
+            return out;
+        }
+
+        // Minimal ZIP reader (central directory; STORE + DEFLATE). Returns name → async text().
+        function bulkReadZip(buf) {
+            const dv = new DataView(buf); const u8 = new Uint8Array(buf);
+            if (u8.length < 22 || dv.getUint32(0, true) !== 0x04034b50) throw new Error('NOT_XLSX');
+            let eocd = -1;
+            for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) { if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+            if (eocd < 0) throw new Error('CORRUPT');
+            const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+            const dec = new TextDecoder('utf-8'); const entries = {}; let declared = 0;
+            for (let n = 0; n < count; n++) {
+                if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error('CORRUPT');
+                const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+                const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+                const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+                declared += usize; if (declared > BULK_IMPORT_MAX_UNZIPPED) throw new Error('FILE_TOO_LARGE_UNZIPPED');
+                entries[name] = { method: method, csize: csize, lho: lho };
+                p += 46 + nlen + elen + clen;
+            }
+            return {
+                has: function(name) { return !!entries[name]; },
+                names: Object.keys(entries),
+                text: async function(name) {
+                    const e = entries[name]; if (!e) return null;
+                    if (dv.getUint32(e.lho, true) !== 0x04034b50) throw new Error('CORRUPT');
+                    const start = e.lho + 30 + dv.getUint16(e.lho + 26, true) + dv.getUint16(e.lho + 28, true);
+                    const raw = u8.subarray(start, start + e.csize);
+                    const bytes = e.method === 0 ? raw : (e.method === 8 ? await bulkInflateRaw(raw) : null);
+                    if (!bytes) throw new Error('UNSUPPORTED_COMPRESSION');
+                    return dec.decode(bytes);
+                }
+            };
+        }
+
+        function bulkParseXml(text) {
+            const doc = new DOMParser().parseFromString(text, 'application/xml');
+            if (doc.getElementsByTagName('parsererror').length) throw new Error('CORRUPT');
+            return doc;
+        }
+        function bulkElems(node, local) { return Array.prototype.filter.call(node.getElementsByTagName('*'), function(el) { return el.localName === local; }); }
+        function bulkChildren(node, local) { return Array.prototype.filter.call(node.childNodes, function(el) { return el.nodeType === 1 && el.localName === local; }); }
+        function bulkColIndex(ref) { const m = /^([A-Z]+)/.exec(ref || ''); if (!m) return -1; let n = 0; for (let i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64); return n - 1; }
+
+        // Returns { sheets: [{name, path}], read(path) → { rows: string[][], numericTrackingCells, formulaCells } }
+        async function bulkOpenWorkbook(buf) {
+            const zip = bulkReadZip(buf);
+            if (zip.names.some(function(n) { return /vbaProject\.bin$/i.test(n); })) throw new Error('MACRO_NOT_ALLOWED');
+            if (!zip.has('xl/workbook.xml')) throw new Error('NOT_XLSX');
+            const wb = bulkParseXml(await zip.text('xl/workbook.xml'));
+            const relsText = await zip.text('xl/_rels/workbook.xml.rels');
+            const rels = {};
+            if (relsText) bulkElems(bulkParseXml(relsText), 'Relationship').forEach(function(r) { rels[r.getAttribute('Id')] = r.getAttribute('Target'); });
+            const sheets = bulkElems(wb, 'sheet').map(function(sh) {
+                const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+                let target = rels[rid] || ''; target = target.replace(/^\//, '');
+                if (target && target.indexOf('xl/') !== 0) target = 'xl/' + target;
+                return { name: sh.getAttribute('name') || '', path: target };
+            }).filter(function(x) { return x.path && zip.has(x.path); });
+            if (!sheets.length) throw new Error('NO_SHEETS');
+            let shared = null;
+            const loadShared = async function() {
+                if (shared) return shared;
+                shared = [];
+                const t = await zip.text('xl/sharedStrings.xml');
+                if (t) bulkElems(bulkParseXml(t), 'si').forEach(function(si) { shared.push(bulkElems(si, 't').map(function(x) { return x.textContent; }).join('')); });
+                return shared;
+            };
+            return {
+                sheets: sheets,
+                read: async function(path) {
+                    const doc = bulkParseXml(await zip.text(path));
+                    const sst = await loadShared();
+                    const rows = []; let numericCells = 0, formulaCells = 0, scientificCells = 0;
+                    bulkElems(doc, 'row').forEach(function(rowEl) {
+                        const rIndex = Number(rowEl.getAttribute('r') || (rows.length + 1)) - 1;
+                        const row = [];
+                        bulkChildren(rowEl, 'c').forEach(function(c, k) {
+                            let ci = bulkColIndex(c.getAttribute('r')); if (ci < 0) ci = k;
+                            const t = c.getAttribute('t') || 'n';
+                            const vEl = bulkChildren(c, 'v')[0];
+                            const fEl = bulkChildren(c, 'f')[0];
+                            let value = '';
+                            if (t === 's') value = vEl ? (sst[Number(vEl.textContent)] || '') : '';
+                            else if (t === 'inlineStr') value = bulkElems(c, 't').map(function(x) { return x.textContent; }).join('');
+                            else if (t === 'b') value = vEl ? (vEl.textContent === '1' ? 'TRUE' : 'FALSE') : '';
+                            else { value = vEl ? vEl.textContent : ''; if (t === 'n' && value !== '') { numericCells++; if (/e/i.test(value)) scientificCells++; } }
+                            if (fEl) formulaCells++; // never evaluated — the cached value is read as plain text
+                            row[ci] = { v: value, numeric: t === 'n' && value !== '', formula: !!fEl };
+                        });
+                        rows[rIndex] = row;
+                    });
+                    return { rows: rows, formulaCells: formulaCells, scientificCells: scientificCells };
+                }
+            };
+        }
+
+        function bulkImportErrorMessage(code) {
+            return ({
+                NOT_XLSX: 'ไฟล์นี้ไม่ใช่ไฟล์ Excel (.xlsx) ที่ถูกต้อง',
+                CORRUPT: 'ไฟล์เสียหายหรือโครงสร้างไม่ถูกต้อง ไม่สามารถอ่านได้',
+                MACRO_NOT_ALLOWED: 'ไม่รองรับไฟล์ที่มี Macro — กรุณาบันทึกเป็น .xlsx ธรรมดา',
+                FILE_TOO_LARGE_UNZIPPED: 'ไฟล์มีขนาดข้อมูลใหญ่เกินกำหนด',
+                UNSUPPORTED_COMPRESSION: 'ไฟล์ใช้รูปแบบการบีบอัดที่ไม่รองรับ กรุณาเปิดแล้วบันทึกใหม่ใน Excel',
+                NO_SHEETS: 'ไม่พบ Worksheet ในไฟล์'
+            })[code] || 'ไม่สามารถอ่านไฟล์ Excel ได้';
+        }
+
+        function handleBulkImportInput(input) { const f = input.files && input.files[0]; input.value = ''; if (f) importBulkExcelFile(f); }
+        function handleBulkDragOver(e) { e.preventDefault(); const z = document.getElementById('bulk-dropzone'); if (z) { z.classList.add('border-emerald-400', 'bg-emerald-50'); } }
+        function handleBulkDragLeave() { const z = document.getElementById('bulk-dropzone'); if (z) z.classList.remove('border-emerald-400', 'bg-emerald-50'); }
+        function handleBulkDrop(e) {
+            e.preventDefault(); handleBulkDragLeave();
+            const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (f) importBulkExcelFile(f);
+        }
+
+        async function importBulkExcelFile(file) {
+            if (bulkBusy) return;
+            const t0 = performance.now();
+            if (!bulkImportSupported()) { showBulkBanner(['Browser นี้ไม่รองรับการอ่านไฟล์ Excel โดยตรง (ต้องใช้ Chrome/Edge รุ่นปัจจุบัน หรือ Safari / iPadOS 16.4 ขึ้นไป) — กรุณาใช้ Copy & Paste แทน'], 'error'); return; }
+            if (!/\.xlsx$/i.test(file.name || '')) { showBulkBanner(['รองรับเฉพาะไฟล์ Excel (.xlsx) — ไม่รองรับ .xls / .xlsm / .csv ในขณะนี้: ' + (file.name || '')], 'error'); return; }
+            if (file.size > BULK_IMPORT_MAX_BYTES) { showBulkBanner(['ไฟล์มีขนาด ' + (file.size / 1048576).toFixed(1) + ' MB เกินกำหนด (สูงสุด 5 MB) — กรุณาแบ่งไฟล์'], 'error'); return; }
+            showGlobalLoading('กำลังอ่านไฟล์ Excel ' + file.name);
+            let wb;
+            try {
+                wb = await bulkOpenWorkbook(await file.arrayBuffer());
+            } catch (err) {
+                hideGlobalLoading();
+                showBulkBanner([bulkImportErrorMessage(err && err.message) + ': ' + file.name], 'error');
+                return;
+            }
+            hideGlobalLoading();
+            const preferred = wb.sheets.find(function(sh) { return sh.name === BULK_IMPORT_PREFERRED_SHEET; });
+            const proceed = function(sheet) { readBulkImportSheet(file, wb, sheet, t0); };
+            if (preferred) proceed(preferred);
+            else if (wb.sheets.length === 1) proceed(wb.sheets[0]);
+            else {
+                openBulkModal('เลือก Worksheet ที่จะนำเข้า', '<p class="text-sm mb-3">ไฟล์ <b>' + escapeHtml(file.name) + '</b> มีหลาย Worksheet และไม่พบแผ่นชื่อ "' + escapeHtml(BULK_IMPORT_PREFERRED_SHEET) + '" ตาม Template</p>' +
+                    '<div class="space-y-2">' + wb.sheets.map(function(sh, i) { return '<label class="flex items-center gap-2 rounded-lg border border-slate-200 p-3 min-h-[44px] cursor-pointer"><input type="radio" name="bulk-import-sheet" value="' + i + '"' + (i === 0 ? ' checked' : '') + '> ' + escapeHtml(sh.name) + '</label>'; }).join('') + '</div>',
+                    [{ label: 'Cancel Import', style: 'secondary' }, { label: 'นำเข้า Worksheet นี้', style: 'primary', onClick: function() {
+                        const sel = document.querySelector('input[name="bulk-import-sheet"]:checked');
+                        proceed(wb.sheets[Number(sel ? sel.value : 0)]);
+                    } }]);
+            }
+        }
+
+        async function readBulkImportSheet(file, wb, sheet, t0) {
+            let data;
+            showGlobalLoading('กำลังอ่านข้อมูลจาก Worksheet ' + sheet.name);
+            try { data = await wb.read(sheet.path); }
+            catch (err) { hideGlobalLoading(); showBulkBanner([bulkImportErrorMessage(err && err.message) + ': ' + file.name], 'error'); return; }
+            hideGlobalLoading();
+            const grid = []; // dense string[][] without leading empty rows
+            data.rows.forEach(function(r) { if (!r) return; const vals = []; for (let i = 0; i < r.length; i++) vals.push(r[i] ? r[i].v : ''); if (vals.some(function(v) { return String(v).trim(); })) grid.push({ cells: vals, meta: r }); });
+            if (!grid.length) { showBulkBanner(['ไม่พบข้อมูลใน Worksheet "' + sheet.name + '" ของไฟล์ ' + file.name], 'error'); return; }
+
+            const header = detectBulkHeader(grid[0].cells);
+            if (!header.isHeader) { showBulkBanner(['ไม่พบแถวหัวตาราง (Header) ที่ตรงกับ Template ในแถวแรกของ "' + sheet.name + '" — Header ที่ต้องมี: ' + BULK_FIELDS.map(function(f) { return BULK_FIELD_LABELS[f]; }).join(', ')], 'error'); return; }
+            const body = grid.slice(1);
+            const room = BULK_MAX_ROWS - bulkRows.filter(function(r) { return r.status === 'saved'; }).length;
+            if (body.length > BULK_MAX_ROWS) { showBulkBanner(['ไฟล์มีข้อมูล ' + body.length + ' แถว เกินกำหนด ' + BULK_MAX_ROWS + ' แถวต่อชุด — กรุณาแบ่งไฟล์แล้วนำเข้าทีละชุด'], 'error'); return; }
+
+            // Header-driven mapping (column order does not matter). Report unknown / missing headers.
+            const width = Math.max.apply(null, grid.map(function(g) { return g.cells.length; }));
+            const mapping = header.mapping.concat(new Array(Math.max(0, width - header.mapping.length)).fill(null));
+            const unknownHeaders = grid[0].cells.map(function(h, i) { return { h: String(h || '').trim(), i: i }; })
+                .filter(function(x) { return x.h && !mapping[x.i] && BULK_IGNORED_HEADERS.indexOf(bulkHeaderKey(x.h)) === -1; });
+            const missing = ['trackingId', 'route', 'department', 'senderName'].filter(function(f) { return mapping.indexOf(f) === -1; });
+
+            // Tracking cells stored as NUMBERS / formulas in Excel → warn (never guessed, never "fixed").
+            const tIdx = mapping.indexOf('trackingId');
+            let numericTracking = 0, formulaTracking = 0;
+            body.forEach(function(g) { const m = g.meta[tIdx]; if (m && m.numeric) numericTracking++; if (m && m.formula) formulaTracking++; });
+            const extraNotes = [];
+            if (numericTracking) extraNotes.push({ tone: 'warn', text: 'Tracking ' + numericTracking + ' รายการถูกเก็บเป็นตัวเลขใน Excel — ถ้ามีเลข 0 ด้านหน้า อาจหายไปแล้วจากต้นทาง (ระบบไม่เดาเลขเดิม) กรุณาตั้งคอลัมน์เป็น Text ตาม Template' });
+            if (formulaTracking) extraNotes.push({ tone: 'warn', text: 'Tracking ' + formulaTracking + ' รายการมาจากสูตร (Formula) — ระบบใช้ค่าที่ Excel บันทึกไว้ ไม่ประมวลผลสูตร กรุณาตรวจสอบ' });
+            if (data.formulaCells - formulaTracking > 0) extraNotes.push({ tone: 'info', text: 'พบเซลล์สูตรอื่น ' + (data.formulaCells - formulaTracking) + ' เซลล์ — นำเข้าเฉพาะค่าที่แสดง ไม่ประมวลผลสูตร' });
+            if (unknownHeaders.length) extraNotes.push({ tone: 'warn', text: 'คอลัมน์ที่ไม่ตรงกับ Template และไม่ได้นำเข้า: ' + unknownHeaders.map(function(x) { return '"' + x.h + '"'; }).join(', ') });
+            if (missing.length) extraNotes.push({ tone: missing.indexOf('trackingId') !== -1 ? 'error' : 'warn', text: 'ไม่พบคอลัมน์: ' + missing.map(function(f) { return BULK_FIELD_LABELS[f]; }).join(', ') + (missing.indexOf('trackingId') === -1 ? ' — ใช้ Apply to All เพื่อกำหนดค่าได้' : '') });
+
+            const dataRows = body.map(function(g) { return g.cells; });
+            const doImport = function(finalMapping, mode) {
+                if (mode === 'replace') {
+                    bulkUndoSnapshot = JSON.stringify({ rows: bulkRows, seq: bulkRowSeq });
+                    const keepSnapshot = bulkUndoSnapshot;
+                    bulkRows = bulkRows.filter(function(r) { return r.status === 'saved'; });
+                    if (!bulkRows.length) bulkRows.push(newBulkRow());
+                    applyBulkPaste(dataRows, finalMapping, bulkRows[0].id, true, 'นำเข้าจากไฟล์ ' + file.name + ' (Replace) แล้ว', extraNotes);
+                    bulkUndoSnapshot = keepSnapshot; // Undo restores the table as it was BEFORE the replace
+                } else {
+                    applyBulkPaste(dataRows, finalMapping, bulkRows[0] ? bulkRows[0].id : '', true, 'นำเข้าจากไฟล์ ' + file.name + ' แล้ว', extraNotes);
+                }
+                bulkImportFileName = file.name;
+                const label = document.getElementById('bulk-import-file');
+                if (label) { label.classList.remove('hidden'); label.innerHTML = '<i class="fa-solid fa-file-excel text-emerald-600 mr-1"></i>File Name: <b>' + escapeHtml(file.name) + '</b> • Worksheet: ' + escapeHtml(sheet.name) + ' • ' + dataRows.length + ' แถวในไฟล์'; }
+                const undo = document.getElementById('bulk-undo-btn'); if (undo) undo.disabled = false;
+                ntlPerfRecord({ kind: 'import', name: 'excelImportPreview', totalMs: performance.now() - t0, backendMs: null, ok: true, note: dataRows.length + ' rows' });
+            };
+            const chooseMode = function(finalMapping) {
+                if (!hasUnsavedBulkData()) { doImport(finalMapping, 'append'); return; }
+                openBulkModal('ตารางมีข้อมูลที่ยังไม่ได้บันทึก', '<p>ต้องการนำเข้าไฟล์ <b>' + escapeHtml(file.name) + '</b> (' + dataRows.length + ' แถว) อย่างไร?</p><ul class="mt-2 text-xs text-slate-600 list-disc pl-5 space-y-1"><li><b>Replace Existing Data</b> — แทนที่รายการที่ยังไม่ได้บันทึก (รายการที่บันทึกแล้วไม่ได้รับผลกระทบ)</li><li><b>Append to Existing Data</b> — เพิ่มต่อท้ายรายการเดิม</li></ul>', [
+                    { label: 'Cancel Import', style: 'secondary' },
+                    { label: 'Append to Existing Data', style: 'primary', onClick: function() { doImport(finalMapping, 'append'); } },
+                    { label: 'Replace Existing Data', style: 'danger', onClick: function() { doImport(finalMapping, 'replace'); } }
+                ]);
+            };
+            if (missing.indexOf('trackingId') !== -1 || unknownHeaders.length) openBulkMappingModal(grid.map(function(g) { return g.cells; }), header, mapping, chooseMode);
+            else chooseMode(mapping);
+        }
+
         // ---------- Excel Template (.xlsx built in the browser — no library, no external service) ----------
         // A minimal Office Open XML workbook written as an uncompressed ZIP. Three sheets:
         // "Bulk Key In" (Tracking column pre-formatted as Text, Route/Department dropdowns),
@@ -8553,7 +8926,7 @@
                 ['Tracking GNR', '', 'ถ้าเลือกประเภท Tracking GNR ในหน้า Bulk Key In ทุกรายการต้องขึ้นต้นด้วย GNR และมีตัวเลขต่อท้าย เช่น GNR00001234 — ระบบไม่เติม GNR ให้อัตโนมัติ'],
                 ['ระบบที่ไม่ได้ให้กรอก', '', 'วันที่/เวลาลงทะเบียน ผู้บันทึก และสถานะเริ่มต้น ระบบสร้างให้ตาม Key In เดิม • รูปหลักฐานแนบภายหลังได้ที่เมนู แนบรูปหลักฐาน (Evidence)'],
                 [''],
-                ['วิธีใช้', '', '1) ลบแถวตัวอย่าง 2) กรอกข้อมูล 3) เลือกเซลล์ข้อมูล (มีหรือไม่มีแถวหัวตารางก็ได้) แล้วกด Ctrl+C 4) ในหน้า Bulk Key In คลิกช่องเริ่มต้นแล้วกด Ctrl+V 5) กด Validate Data แก้รายการสีแดง 6) กด Save All Valid Records'],
+                ['วิธีใช้', '', 'วิธี A: ลบแถวตัวอย่าง กรอกข้อมูล บันทึกไฟล์ แล้วกด Import Excel File ในหน้า Bulk Key In (หรือลากไฟล์มาวาง) • วิธี B: เลือกเซลล์ข้อมูลแล้วกด Ctrl+C จากนั้นคลิกช่องเริ่มต้นในตารางแล้วกด Ctrl+V • ทั้งสองวิธี: กด Validate Data แก้รายการสีแดง แล้วกด Save All Valid Records • ระบบอ่าน Header ตามชื่อ สลับลำดับคอลัมน์ได้'],
                 ['ข้อควรระวัง', '', 'ห้ามใส่ข้อมูลส่วนบุคคลที่ไม่จำเป็น • ไฟล์นี้ไม่เชื่อมต่อกับระบบ ข้อมูลเข้าสู่ระบบได้ผ่านหน้า Bulk Key In เท่านั้น']
             ];
             const sheet2 = bulkSheetXml(guide, { cols: [{ width: 24 }, { width: 12 }, { width: 110, style: 3 }], colStyles: { 2: 3 }, extra: '' }).replace('<row r="1">', '<row r="1">').replace('t="inlineStr"><is><t xml:space="preserve">NTL Digital Mail', 't="inlineStr" s="2"><is><t xml:space="preserve">NTL Digital Mail');
@@ -8583,6 +8956,61 @@
             triggerBulkDownload(buildBulkZip(files), 'NTL_Bulk_KeyIn_Template.xlsx');
             showSystemToast('ดาวน์โหลดแบบฟอร์ม Excel แล้ว', 'success');
         }
+
+        /** ===================== PAGE-LEVEL TIMING + REPORT (v5.9.35) ===================== **/
+        // Wraps the existing page loaders (no behaviour change) to measure real end-to-end time:
+        // API call(s) + rendering, as the user experiences it. Navigation is measured to the next
+        // painted frame. Nothing is estimated.
+        (function installNtlPageTiming() {
+            const loaders = ['loadDashboardStats', 'loadOperationsControl', 'loadEsignDepartments', 'loadEsignParcels', 'loadEvidenceCaptureQueue',
+                'loadDepartmentStatusMonitor', 'loadMyWorkToday', 'loadRecentActivity', 'loadDepartmentMonthlyVolume', 'loadReportSummaryForSelectedMonth',
+                'loadAutoMailSettings', 'loadLineSettings', 'loadRecipientMaster', 'refreshNotificationBadge'];
+            loaders.forEach(function(name) {
+                const original = window[name];
+                if (typeof original !== 'function' || original.__ntlTimed) return;
+                const timed = function() {
+                    const t0 = performance.now();
+                    const out = original.apply(this, arguments);
+                    Promise.resolve(out).then(function() { ntlPerfRecord({ kind: 'page', name: name, totalMs: performance.now() - t0, backendMs: null, ok: true }); },
+                        function() { ntlPerfRecord({ kind: 'page', name: name, totalMs: performance.now() - t0, backendMs: null, ok: false }); });
+                    return out;
+                };
+                timed.__ntlTimed = true;
+                window[name] = timed;
+            });
+            const nav = window.navigateTo;
+            if (typeof nav === 'function' && !nav.__ntlTimed) {
+                const timedNav = function(pageId) {
+                    const t0 = performance.now();
+                    const out = nav.apply(this, arguments);
+                    requestAnimationFrame(function() { ntlPerfRecord({ kind: 'nav', name: String(pageId), totalMs: performance.now() - t0, backendMs: null, ok: true }); });
+                    return out;
+                };
+                timedNav.__ntlTimed = true;
+                window.navigateTo = timedNav;
+            }
+        })();
+
+        function openNtlPerformanceReport() {
+            const session = currentUser || getSession();
+            if (!session || session.role !== 'Admin') return;
+            const rows = ntlPerfSummary();
+            const fmt = function(v) { return v == null ? '-' : Number(v).toLocaleString('th-TH') + ' ms'; };
+            const body = rows.length
+                ? '<p class="text-xs text-slate-500 mb-2">วัดจริงจากการใช้งานในแท็บนี้ (' + ntlPerfEvents.length + ' ครั้งล่าสุด) • total = ที่ผู้ใช้รอจริง • backend = เวลาใน Apps Script • network = total − backend</p>' +
+                  '<div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-2 py-2 text-left">ประเภท</th><th class="px-2 py-2 text-left">Action / หน้า</th><th class="px-2 py-2 text-right">ครั้ง</th><th class="px-2 py-2 text-right">P50</th><th class="px-2 py-2 text-right">P95</th><th class="px-2 py-2 text-right">Max</th><th class="px-2 py-2 text-right">Backend P95</th><th class="px-2 py-2 text-right">Network P95</th><th class="px-2 py-2 text-center">≤5s</th></tr></thead><tbody>' +
+                  rows.map(function(r) {
+                      return '<tr class="border-t border-slate-100"><td class="px-2 py-1.5">' + escapeHtml(r.kind) + '</td><td class="px-2 py-1.5 font-mono break-all">' + escapeHtml(r.name) + '</td><td class="px-2 py-1.5 text-right">' + r.count + (r.failed ? ' <span class="text-rose-600">(' + r.failed + ' fail)</span>' : '') + '</td><td class="px-2 py-1.5 text-right">' + fmt(r.p50) + '</td><td class="px-2 py-1.5 text-right font-bold">' + fmt(r.p95) + '</td><td class="px-2 py-1.5 text-right">' + fmt(r.max) + '</td><td class="px-2 py-1.5 text-right">' + fmt(r.backendP95) + '</td><td class="px-2 py-1.5 text-right">' + fmt(r.networkP95) + '</td><td class="px-2 py-1.5 text-center">' + (r.within5s ? '<span class="text-emerald-600 font-bold">✓ ผ่าน</span>' : '<span class="text-rose-600 font-bold">✗ เกิน</span>') + '</td></tr>';
+                  }).join('') + '</tbody></table></div>'
+                : '<p class="text-sm text-slate-500">ยังไม่มีข้อมูล — ใช้งานเมนูต่าง ๆ ก่อน แล้วเปิดรายงานนี้อีกครั้ง</p>';
+            openBulkModal('Performance Report (วัดจริง)', body, [
+                { label: 'ปิด', style: 'secondary' },
+                { label: 'Download CSV', style: 'primary', keepOpen: true, onClick: function() { window.ntlPerf.downloadCsv(); } }
+            ]);
+        }
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.altKey && (e.key === 'p' || e.key === 'P')) { e.preventDefault(); openNtlPerformanceReport(); }
+        });
 
         /** ===================== TRACKING GNR FILTER (v5.9.33-GNR) ===================== **/
         // 'ALL' = every Tracking type (v5.9.31 behaviour, the default). 'GNR' = only TrackingIDs
@@ -8791,7 +9219,7 @@
             };
 
             if (!items.length) {
-                if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center text-slate-400 py-8">' + escapeHtml(emptyMessage) + '</td></tr>';
+                if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center text-slate-400 py-8">' + escapeHtml(emptyMessage) + '</td></tr>';
                 if (cardList) cardList.innerHTML = '<div class="text-center text-slate-400 text-xs py-8">' + escapeHtml(emptyMessage) + '</div>';
                 return;
             }
@@ -8814,6 +9242,7 @@
                         '<td class="px-4 py-3 text-slate-600">' + escapeHtml(item.currentLocation || '-') + '</td>' +
                         '<td class="px-4 py-3 text-right">' + Number(item.qty || 1) + '</td>' +
                         '<td class="px-4 py-3"><span class="text-[10px] font-bold px-2 py-1 rounded-full ' + statusBadgeClass(item.status) + '">' + escapeHtml(item.status || '-') + '</span></td>' +
+                        '<td class="admin-only px-2 py-2 text-center">' + docDeleteButtonHtml(item, 'table') + '</td>' +
                     '</tr>';
                 }).join('');
             }
@@ -8831,9 +9260,142 @@
                         '<p class="text-xs text-slate-700 mt-0.5">' + escapeHtml(item.recipientName || '-') + '</p>' +
                         (item.remarks ? '<p class="text-[11px] text-slate-400 mt-0.5 break-words">หมายเหตุ: ' + escapeHtml(item.remarks) + '</p>' : '') +
                         '<p class="text-[11px] text-slate-400 mt-1">' + escapeHtml((item.route || '-') + ' • ' + Number(item.qty || 1) + ' ชิ้น') + '</p>' +
-                        '<p class="text-[10px] text-slate-400 mt-0.5">' + escapeHtml(formatTrackTime(item.timestamp) || '-') + '</p>' +
+                        '<div class="flex items-end justify-between gap-2 mt-0.5"><p class="text-[10px] text-slate-400">' + escapeHtml(formatTrackTime(item.timestamp) || '-') + '</p>' +
+                        '<span class="admin-only">' + docDeleteButtonHtml(item, 'card') + '</span></div>' +
                     '</div>';
                 }).join('');
+            }
+        }
+
+        /** ===================== SOFT DELETE UI (v5.9.35) ===================== **/
+        // Admin-only (button hidden for other roles AND re-checked by the Backend on every call).
+        const DOC_DELETE_ALLOWED_STATUSES = ['registered', 'arrived at ari hills'];
+        let docDeleteContext = null;
+        let docDeleteInFlight = false;
+
+        // Client-side hint only (why the button is disabled). The Backend re-checks everything,
+        // including E-Sign / Dispatch / Return history that this list does not carry.
+        function docDeleteBlockReason(item) {
+            const s = String(item.status || '').trim().toLowerCase() || 'registered';
+            if (DOC_DELETE_ALLOWED_STATUSES.indexOf(s) === -1) return 'ลบไม่ได้: เอกสารดำเนินการแล้ว (' + (item.status || '-') + ')';
+            if (item.hasEvidence) return 'ลบไม่ได้: เอกสารมีรูปหลักฐาน (Evidence)';
+            return '';
+        }
+        function docDeleteButtonHtml(item, variant) {
+            const id = escapeHtml(item.trackingId || '').replace(/'/g, "\\'");
+            const blocked = docDeleteBlockReason(item);
+            const size = variant === 'card' ? 'w-11 h-11' : 'w-10 h-10';
+            return '<button type="button" ' + (blocked ? 'disabled aria-disabled="true" ' : '') + 'title="' + escapeHtml(blocked || 'ลบรายการเอกสาร') + '" aria-label="' + escapeHtml(blocked || 'ลบรายการเอกสาร') + '" ' +
+                'onclick="event.preventDefault(); event.stopPropagation(); openDocumentDeleteFromStatus(\'' + id + '\')" ' +
+                'class="' + size + ' relative inline-flex items-center justify-center rounded-lg ' + (blocked ? 'text-slate-300 cursor-not-allowed' : 'text-rose-600 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-300') + '">' +
+                '<i class="fa-solid fa-trash-can" aria-hidden="true"></i><span class="sr-only">Delete / ลบรายการ</span></button>';
+        }
+        function openDocumentDeleteFromStatus(trackingId) {
+            const item = deptStatusData && (deptStatusData.items || []).find(function(x) { return x.trackingId === trackingId; });
+            if (item) openDocumentDeleteModal(item, 'DOCUMENT_STATUS');
+        }
+
+        function openDocumentDeleteModal(item, source) {
+            const session = currentUser || getSession();
+            if (!session || session.role !== 'Admin') { showSystemToast('ไม่มีสิทธิ์ลบรายการ (เฉพาะ Admin)', 'error'); return; }
+            docDeleteContext = { item: item, source: source === 'ESIGN' ? 'ESIGN' : 'DOCUMENT_STATUS', requestId: generateClientRequestId('DEL') };
+            const rows = [
+                ['Tracking Number', item.trackingId],
+                ['Route', item.route], ['Department', item.department], ['Sender', item.senderName],
+                ['Remarks', item.remarks], ['Doc Count', item.documentCount], ['Registered Date', item.timestamp ? formatTrackTime(item.timestamp) : ''],
+                ['Current Status', item.status]
+            ].filter(function(r) { return r[1] !== undefined && r[1] !== null && String(r[1]) !== ''; });
+            document.getElementById('doc-delete-details').innerHTML = rows.map(function(r) {
+                return '<dt class="text-slate-500 text-xs pt-0.5">' + escapeHtml(r[0]) + '</dt><dd class="font-semibold text-slate-800 break-all">' + escapeHtml(String(r[1])) + '</dd>';
+            }).join('');
+            document.getElementById('doc-delete-reason').value = '';
+            document.getElementById('doc-delete-ack').checked = false;
+            const err = document.getElementById('doc-delete-error'); err.classList.add('hidden'); err.textContent = '';
+            updateDocDeleteConfirmState();
+            document.getElementById('doc-delete-modal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            setTimeout(function() { document.getElementById('doc-delete-cancel-btn')?.focus(); }, 30); // Cancel = default safe choice
+        }
+        function closeDocumentDeleteModal() {
+            if (docDeleteInFlight) return;
+            docDeleteContext = null;
+            document.getElementById('doc-delete-modal')?.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+        function updateDocDeleteConfirmState() {
+            const reason = (document.getElementById('doc-delete-reason')?.value || '').trim();
+            const ack = !!document.getElementById('doc-delete-ack')?.checked;
+            const btn = document.getElementById('doc-delete-confirm-btn');
+            const hint = document.getElementById('doc-delete-reason-hint');
+            if (hint) { hint.textContent = reason.length < 5 ? 'อย่างน้อย 5 ตัวอักษร (' + reason.length + '/500)' : reason.length + '/500'; hint.className = 'text-[11px] mt-1 ' + (reason.length && reason.length < 5 ? 'text-rose-600' : 'text-slate-400'); }
+            if (btn) btn.disabled = docDeleteInFlight || reason.length < 5 || !ack;
+        }
+        function showDocDeleteError(message) {
+            const err = document.getElementById('doc-delete-error');
+            if (err) { err.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1"></i>' + escapeHtml(message); err.classList.remove('hidden'); }
+        }
+
+        // Local reconcile only — never reloads the page or the whole dataset.
+        function removeDocumentLocally(trackingId, source) {
+            if (deptStatusData && Array.isArray(deptStatusData.items)) {
+                const removed = deptStatusData.items.find(function(x) { return x.trackingId === trackingId; });
+                deptStatusData.items = deptStatusData.items.filter(function(x) { return x.trackingId !== trackingId; });
+                const sum = deptStatusData.summary;
+                if (removed && sum) {
+                    sum.total = Math.max(0, (sum.total || 0) - 1);
+                    sum.pending = Math.max(0, (sum.pending || 0) - 1); // only Registered / Arrived at Ari Hills can be deleted → always pending
+                    const pendingDepts = {};
+                    deptStatusData.items.forEach(function(x) { const st = String(x.status || '').toLowerCase(); if (!/delivered|signed|return/.test(st)) pendingDepts[x.department] = true; });
+                    sum.departmentsPending = Object.keys(pendingDepts).length;
+                }
+                if (isDeptStatusPageVisible()) { renderDeptStatusOverview(); renderDepartmentStatusDetail(); }
+            }
+            if (typeof esignPendingItems !== 'undefined') {
+                esignPendingItems = esignPendingItems.filter(function(x) { return x.trackingId !== trackingId; });
+                esignQueueAllItems = esignQueueAllItems.filter(function(x) { return x.trackingId !== trackingId; });
+                if (source === 'ESIGN') renderEsignParcels();
+            }
+            refreshNotificationBadge();
+        }
+        function isDeptStatusPageVisible() { const el = document.getElementById('page-deptstatus'); return !!el && !el.classList.contains('hidden'); }
+
+        async function executeDocumentDelete() {
+            if (docDeleteInFlight || !docDeleteContext || !requireGas()) return;
+            const reason = (document.getElementById('doc-delete-reason').value || '').trim();
+            const ack = document.getElementById('doc-delete-ack').checked;
+            if (reason.length < 5 || !ack) { updateDocDeleteConfirmState(); return; }
+            const ctx = docDeleteContext;
+            const btn = document.getElementById('doc-delete-confirm-btn');
+            docDeleteInFlight = true;
+            btn.disabled = true;
+            const original = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>กำลังลบ...';
+            document.getElementById('doc-delete-cancel-btn').disabled = true;
+            try {
+                const raw = await apiCall(ctx.source === 'ESIGN' ? 'deleteKeyInRecord' : 'softDeleteDocument', {
+                    authToken: getAuthToken(), trackingId: ctx.item.trackingId, reason: reason, confirmed: true,
+                    expectedStatus: ctx.item.status || '', source: ctx.source, clientRequestId: ctx.requestId
+                }, { timeoutMs: 30000 });
+                if (handleAuthFailure(raw)) return;
+                const res = raw || {};
+                if (res.success) {
+                    docDeleteInFlight = false;
+                    closeDocumentDeleteModal();
+                    showSystemToast('ลบรายการเอกสารเรียบร้อยแล้ว', 'success');
+                    removeDocumentLocally(ctx.item.trackingId, ctx.source);
+                    return;
+                }
+                if (res.code === 'ALREADY_DELETED' || res.code === 'NOT_FOUND') removeDocumentLocally(ctx.item.trackingId, ctx.source);
+                showDocDeleteError(res.message || 'ไม่สามารถลบรายการได้');
+            } catch (err) {
+                // Timeout: the delete may or may not have happened. The same clientRequestId is kept,
+                // so pressing Confirm again is safe (replayed / "already deleted").
+                showDocDeleteError('ไม่สามารถเชื่อมต่อฐานข้อมูลได้ — กดยืนยันอีกครั้งได้อย่างปลอดภัย (ระบบไม่ลบซ้ำ)');
+            } finally {
+                docDeleteInFlight = false;
+                btn.innerHTML = original;
+                const cancel = document.getElementById('doc-delete-cancel-btn'); if (cancel) cancel.disabled = false;
+                updateDocDeleteConfirmState();
             }
         }
 
@@ -9064,6 +9626,17 @@
             setText('result-track-qty', String(res.qty || 1));
             setText('result-track-remarks', res.remarks);
             setText('result-track-summary', (res.timeline || []).length + ' เหตุการณ์ • แตะเพื่อย่อ/ขยาย');
+            // v5.9.35 — Soft-deleted document: clear red notice with who / when / why (from DeleteLog).
+            const cancelBanner = document.getElementById('track-cancelled-banner');
+            if (cancelBanner) {
+                const isCancelled = !!res.isCancelled || String(res.status || '').toLowerCase() === 'cancelled';
+                cancelBanner.classList.toggle('hidden', !isCancelled);
+                if (isCancelled) {
+                    const c = res.cancellation || {};
+                    cancelBanner.innerHTML = '<p class="font-bold"><i class="fa-solid fa-ban mr-1" aria-hidden="true"></i>รายการนี้ถูกลบ (Cancelled) แล้ว — ไม่อยู่ในงานรอดำเนินการ</p>' +
+                        (c.deletedBy || c.deletedAt || c.reason ? '<p class="mt-1 font-normal">โดย ' + escapeHtml(c.deletedBy || '-') + ' • ' + escapeHtml(c.deletedAt ? formatTrackTime(c.deletedAt) : '-') + ' • เหตุผล: ' + escapeHtml(c.reason || '-') + '</p>' : '');
+                }
+            }
 
             // Requirement 2: Evidence metadata (count/URLs) is already in this same searchTracking()
             // response — the actual image bytes are only ever fetched lazily when the user clicks
@@ -10334,6 +10907,35 @@
         <div class="flex gap-2.5">
             <button type="button" onclick="closeSharedEvidenceCaptureModal()" class="btn-nav btn-nav-secondary flex-1">ยกเลิก</button>
             <button type="button" id="shared-evidence-capture-confirm-btn" onclick="confirmSharedEvidenceCapture()" disabled class="btn-nav btn-nav-primary flex-1">ยืนยัน</button>
+        </div>
+    </div>
+</div>
+
+<!-- v5.9.35 — Soft Delete confirmation (ตรวจสอบสถานะเอกสาร + E-Sign). Cancel is the default safe action. -->
+<div id="doc-delete-modal" class="hidden fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="doc-delete-title">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col" style="max-height: calc(100dvh - 24px);">
+        <div class="p-5 pb-3 flex items-start gap-3">
+            <div class="w-11 h-11 shrink-0 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation text-lg" aria-hidden="true"></i></div>
+            <div class="min-w-0">
+                <h3 id="doc-delete-title" class="font-black text-lg text-slate-900">ยืนยันการลบรายการเอกสาร</h3>
+                <p class="text-sm font-bold text-rose-600 mt-1 leading-relaxed">กรุณาตรวจสอบข้อมูลเอกสารให้ถูกต้องก่อนยืนยันการลบ เนื่องจากการดำเนินการนี้จะส่งผลต่อข้อมูลที่เชื่อมโยงกับระบบ</p>
+            </div>
+        </div>
+        <div class="px-5 overflow-y-auto">
+            <dl id="doc-delete-details" class="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1.5 text-sm rounded-xl bg-slate-50 border border-slate-200 p-3"></dl>
+            <p class="text-[11px] text-slate-500 mt-2">ระบบใช้ Soft Delete: รายการจะถูกยกเลิก (Cancelled) และหายจากงานปกติ แต่ข้อมูล รูปหลักฐาน และประวัติยังเก็บไว้ครบ และบันทึกผู้ลบ/เวลา/เหตุผลไว้ตรวจสอบย้อนหลัง</p>
+            <label for="doc-delete-reason" class="block text-xs font-bold text-slate-700 mt-4 mb-1">เหตุผลในการลบรายการเอกสาร <span class="text-rose-600">*</span></label>
+            <textarea id="doc-delete-reason" rows="3" maxlength="500" class="w-full border border-slate-200 rounded-xl p-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-300" placeholder="เช่น ลงทะเบียนผิดแผนก / Tracking ซ้ำจากการพิมพ์ผิด" oninput="updateDocDeleteConfirmState()"></textarea>
+            <p id="doc-delete-reason-hint" class="text-[11px] text-slate-400 mt-1">อย่างน้อย 5 ตัวอักษร</p>
+            <label class="flex items-start gap-2.5 mt-3 mb-1 text-sm text-slate-700 cursor-pointer min-h-[44px]">
+                <input id="doc-delete-ack" type="checkbox" class="mt-1 w-5 h-5 accent-rose-600 shrink-0" onchange="updateDocDeleteConfirmState()">
+                <span>ข้าพเจ้าได้ตรวจสอบข้อมูลเอกสารแล้ว และยืนยันว่าต้องการลบรายการนี้</span>
+            </label>
+            <p id="doc-delete-error" class="hidden mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-bold text-rose-700" role="alert"></p>
+        </div>
+        <div class="p-5 pt-4 flex flex-col-reverse sm:flex-row gap-2.5 border-t border-slate-100 mt-3" style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom));">
+            <button type="button" id="doc-delete-cancel-btn" onclick="closeDocumentDeleteModal()" class="btn-nav btn-nav-secondary flex-1 min-h-[44px]">ยกเลิก (Cancel)</button>
+            <button type="button" id="doc-delete-confirm-btn" onclick="executeDocumentDelete()" disabled class="btn-nav btn-nav-destructive flex-1 min-h-[44px] disabled:opacity-40 disabled:cursor-not-allowed"><i class="fa-solid fa-trash-can mr-1.5" aria-hidden="true"></i>ยืนยันการลบ (Confirm Delete)</button>
         </div>
     </div>
 </div>
