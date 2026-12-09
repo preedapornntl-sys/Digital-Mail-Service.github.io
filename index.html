@@ -689,6 +689,11 @@
                     <i class="fa-solid fa-barcode w-6 text-slate-400 group-hover:text-indigo-400 transition-colors"></i>
                     <span class="min-w-0 leading-tight">Tracking GNR<span class="block text-[10px] text-slate-500 font-normal truncate">Inter-Building Document Service</span></span>
                 </button>
+                <!-- v5.9.34-Bulk_KeyIn: same access rule as Key In (no admin-only class); Backend re-checks the session on every Bulk API call -->
+                <button onclick="navigateTo('bulkkeyin')" id="side-bulkkeyin" title="Multiple Document Registration" class="sidebar-btn w-full flex items-center text-left px-4 py-3 rounded-xl transition-all text-sm font-medium hover:bg-slate-800 hover:text-white group">
+                    <i class="fa-solid fa-table-cells w-6 text-slate-400 group-hover:text-indigo-400 transition-colors"></i>
+                    <span class="min-w-0 leading-tight">Bulk Key In<span class="block text-[10px] text-slate-500 font-normal truncate">ลงทะเบียนเอกสารหลายรายการ</span></span>
+                </button>
                 <button onclick="navigateTo('evidencecapture')" id="side-evidencecapture" class="sidebar-btn w-full flex items-center text-left px-4 py-3 rounded-xl transition-all text-sm font-medium hover:bg-slate-800 hover:text-white group">
                     <i class="fa-solid fa-camera w-6 text-slate-400 group-hover:text-indigo-400 transition-colors"></i> แนบรูปหลักฐาน (Evidence)
                 </button>
@@ -835,6 +840,11 @@
                             <div class="card-icon-capsule w-14 h-14 shrink-0 bg-cyan-50 text-cyan-600 rounded-2xl flex items-center justify-center shadow-sm"><i class="fa-solid fa-barcode text-2xl"></i></div>
                             <div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-800">Tracking GNR</p><p class="text-xs text-slate-500 mt-0.5">Inter-Building Document Service • ลงทะเบียนเอกสารส่งระหว่างอาคาร</p></div>
                             <i class="card-arrow fa-solid fa-chevron-right text-cyan-400 shrink-0"></i>
+                        </button>
+                        <button onclick="navigateTo('bulkkeyin')" class="card-interactive group bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 hover:border-emerald-300 flex items-center gap-4 text-left cursor-pointer">
+                            <div class="card-icon-capsule w-14 h-14 shrink-0 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center shadow-sm"><i class="fa-solid fa-table-cells text-2xl"></i></div>
+                            <div class="min-w-0 flex-1"><p class="text-sm font-bold text-slate-800">Bulk Key In</p><p class="text-xs text-slate-500 mt-0.5">Multiple Document Registration • วางข้อมูลจาก Excel</p></div>
+                            <i class="card-arrow fa-solid fa-chevron-right text-emerald-400 shrink-0"></i>
                         </button>
                         <button onclick="navigateTo('evidencecapture')" class="card-interactive group bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 hover:border-orange-300 flex items-center gap-4 text-left cursor-pointer">
                             <div class="card-icon-capsule w-14 h-14 shrink-0 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center shadow-sm"><i class="fa-solid fa-camera text-2xl"></i></div>
@@ -1303,6 +1313,154 @@
                 </section>
 
                 <!-- MODULE 3B: EVIDENCE CAPTURE (v5.9.16) — attach photos to an EXISTING KeyIn Tracking; never creates a new Document -->
+                <!-- ===================== v5.9.34-Bulk_KeyIn — BULK KEY IN (Multiple Document Registration) =====================
+                     Paste from Excel → Preview → Validate (Backend) → Save All Valid (Backend, batched, verified).
+                     Nothing is ever saved directly from a paste. Same KeyIn Sheet + same Key In business logic. -->
+                <section id="page-bulkkeyin" class="page-section hidden max-w-7xl mx-auto space-y-5 animate-fade-in">
+                    <!-- Section 1: Page Header -->
+                    <div class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col md:flex-row md:items-center gap-4">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <div class="w-11 h-11 shrink-0 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-table-cells"></i></div>
+                            <div class="min-w-0">
+                                <h3 class="text-lg font-bold text-slate-800">Bulk Key In</h3>
+                                <p class="text-xs text-slate-500">Multiple Document Registration • ลงทะเบียนเอกสารหลายรายการ</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="downloadBulkKeyInTemplate()" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-bold hover:bg-emerald-100 transition">
+                            <i class="fa-solid fa-file-excel"></i> Download Excel Template <span class="hidden sm:inline font-normal text-emerald-600">• ดาวน์โหลดแบบฟอร์ม Excel</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <!-- Section 2: Document Type -->
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                            <p class="text-xs font-bold text-slate-700 mb-2">ประเภทเอกสาร / Document Type</p>
+                            <div role="radiogroup" aria-label="ประเภทเอกสาร" class="flex p-1 bg-slate-100 border border-slate-200 rounded-xl gap-1">
+                                <button type="button" id="bulk-type-all" role="radio" aria-checked="true" onclick="setBulkDocumentType('ALL')" class="bulk-type-btn flex-1 min-h-[40px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-2"><i class="fa-solid fa-layer-group"></i> All Tracking</button>
+                                <button type="button" id="bulk-type-gnr" role="radio" aria-checked="false" onclick="setBulkDocumentType('GNR')" class="bulk-type-btn flex-1 min-h-[40px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-2"><i class="fa-solid fa-barcode"></i> Tracking GNR</button>
+                            </div>
+                            <p id="bulk-type-hint" class="text-[11px] text-slate-500 mt-2 leading-relaxed">รองรับ Tracking ทุกประเภทเหมือนเมนู Key In (รวม Tracking GNR, ธรรมดา และเอกสารไม่มี Tracking)</p>
+                            <div class="mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 leading-relaxed">
+                                <p class="font-bold text-slate-700 mb-1"><i class="fa-regular fa-clipboard mr-1"></i>วิธีวางข้อมูลจาก Excel</p>
+                                <p>1. เลือกข้อมูลใน Excel แล้วกด Ctrl+C &nbsp;2. คลิกช่องเริ่มต้นในตาราง &nbsp;3. กด Ctrl+V &nbsp;4. กด Validate Data &nbsp;5. กด Save All Valid Records</p>
+                                <p class="mt-1 text-slate-500">ระบบจะไม่บันทึกทันทีหลังวาง ต้องตรวจสอบก่อนเสมอ</p>
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Apply to All -->
+                        <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                            <p class="text-xs font-bold text-slate-700 mb-2"><i class="fa-solid fa-wand-magic-sparkles mr-1 text-indigo-500"></i>Apply to All — กำหนดค่าร่วมหลายรายการ</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                                <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Route</span>
+                                    <select id="bulk-apply-route" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="">— ไม่เปลี่ยน —</option></select></label>
+                                <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Department</span>
+                                    <select id="bulk-apply-dept" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="">— ไม่เปลี่ยน —</option></select></label>
+                                <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Sender / ผู้ส่ง</span>
+                                    <input id="bulk-apply-sender" type="text" maxlength="200" placeholder="— ไม่เปลี่ยน —" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></label>
+                                <label class="block"><span class="block text-[11px] font-bold text-slate-500 mb-1">Remarks</span>
+                                    <input id="bulk-apply-remarks" type="text" maxlength="1000" placeholder="— ไม่เปลี่ยน —" class="w-full border border-slate-200 p-2.5 rounded-xl text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></label>
+                            </div>
+                            <div class="flex flex-col md:flex-row md:items-center gap-3 mt-3">
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                                    <span class="font-bold text-slate-500">ใช้กับ:</span>
+                                    <label class="inline-flex items-center gap-1.5"><input type="radio" name="bulk-apply-scope" value="all" checked> ทุกรายการ</label>
+                                    <label class="inline-flex items-center gap-1.5"><input type="radio" name="bulk-apply-scope" value="selected"> เฉพาะที่เลือก</label>
+                                    <span class="font-bold text-slate-500 md:ml-3">วิธี:</span>
+                                    <label class="inline-flex items-center gap-1.5"><input type="radio" name="bulk-apply-mode" value="empty" checked> Fill Empty Cells Only</label>
+                                    <label class="inline-flex items-center gap-1.5"><input type="radio" name="bulk-apply-mode" value="overwrite"> Overwrite Existing Values</label>
+                                </div>
+                                <button type="button" onclick="applyBulkToAll()" class="md:ml-auto inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition"><i class="fa-solid fa-check-double"></i> Apply</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Summary Cards (each row counted in exactly ONE category) -->
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4"><p class="text-[11px] font-bold text-slate-500"><i class="fa-solid fa-list mr-1"></i>Total Records</p><p id="bulk-sum-total" class="text-2xl font-bold text-slate-800 mt-1">0</p></div>
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><p class="text-[11px] font-bold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Valid Records</p><p id="bulk-sum-valid" class="text-2xl font-bold text-emerald-700 mt-1">0</p></div>
+                        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4"><p class="text-[11px] font-bold text-rose-700"><i class="fa-solid fa-clone mr-1"></i>Duplicate Records</p><p id="bulk-sum-duplicate" class="text-2xl font-bold text-rose-700 mt-1">0</p></div>
+                        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4"><p class="text-[11px] font-bold text-rose-700"><i class="fa-solid fa-circle-xmark mr-1"></i>Invalid Records</p><p id="bulk-sum-invalid" class="text-2xl font-bold text-rose-700 mt-1">0</p></div>
+                        <div class="col-span-2 md:col-span-1 rounded-2xl border border-indigo-200 bg-indigo-50 p-4"><p class="text-[11px] font-bold text-indigo-700"><i class="fa-solid fa-floppy-disk mr-1"></i>Ready to Save</p><p id="bulk-sum-ready" class="text-2xl font-bold text-indigo-700 mt-1">0</p></div>
+                    </div>
+                    <p id="bulk-sum-note" class="-mt-2 text-[11px] text-slate-500"></p>
+
+                    <!-- Section 5: Editable Spreadsheet Table -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80">
+                        <div class="flex flex-col lg:flex-row lg:items-center gap-3 p-4 border-b border-slate-100">
+                            <div role="radiogroup" aria-label="ตัวกรองรายการ" class="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-xl gap-1 overflow-x-auto">
+                                <button type="button" data-bulk-filter="ALL" onclick="setBulkFilter('ALL')" class="bulk-filter-btn min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap">All Records</button>
+                                <button type="button" data-bulk-filter="VALID" onclick="setBulkFilter('VALID')" class="bulk-filter-btn min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap">Valid Records</button>
+                                <button type="button" data-bulk-filter="DUPLICATE" onclick="setBulkFilter('DUPLICATE')" class="bulk-filter-btn min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap">Duplicate Records</button>
+                                <button type="button" data-bulk-filter="INVALID" onclick="setBulkFilter('INVALID')" class="bulk-filter-btn min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap">Invalid Records</button>
+                            </div>
+                            <div class="flex flex-wrap gap-2 lg:ml-auto">
+                                <button type="button" id="bulk-undo-btn" onclick="undoBulkLastPaste()" disabled class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"><i class="fa-solid fa-rotate-left"></i> Undo Last Paste</button>
+                                <button type="button" onclick="clearBulkFocusedCell()" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-eraser"></i> Clear Cell</button>
+                                <button type="button" onclick="deleteBulkSelectedRows()" class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-rose-200 bg-white text-xs font-bold text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-trash-can"></i> Delete Selected</button>
+                            </div>
+                        </div>
+                        <div id="bulk-banner" class="hidden mx-4 mt-4 rounded-xl border p-3 text-xs"></div>
+                        <div id="bulk-table-wrap" class="overflow-auto max-h-[62vh] m-4 mt-3 border border-slate-200 rounded-xl" tabindex="-1">
+                            <table class="min-w-[1080px] w-full text-sm border-collapse">
+                                <thead class="sticky top-0 z-10 bg-slate-100 text-[11px] uppercase text-slate-600 shadow-sm">
+                                    <tr>
+                                        <th class="px-2 py-2.5 w-10 text-center">No.</th>
+                                        <th class="px-2 py-2.5 w-9 text-center"><input type="checkbox" id="bulk-select-all" aria-label="Select All" onchange="toggleBulkSelectAll(this.checked)"></th>
+                                        <th class="px-2 py-2.5 text-left min-w-[190px]">Tracking Number *</th>
+                                        <th class="px-2 py-2.5 text-left min-w-[120px]">Route *</th>
+                                        <th class="px-2 py-2.5 text-left min-w-[150px]">Department *</th>
+                                        <th class="px-2 py-2.5 text-left min-w-[140px]">Sender *</th>
+                                        <th class="px-2 py-2.5 text-left min-w-[200px]">Remarks</th>
+                                        <th class="px-2 py-2.5 text-left w-20">Doc Count</th>
+                                        <th class="px-2 py-2.5 text-left min-w-[220px]">Validation Status</th>
+                                        <th class="px-2 py-2.5 w-12 text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bulk-table-body"></tbody>
+                            </table>
+                        </div>
+                        <datalist id="bulk-route-list"></datalist>
+                        <datalist id="bulk-dept-list"></datalist>
+                        <p class="px-4 pb-4 text-[11px] text-slate-400">Enter = ลงแถวถัดไป • Shift+Enter = ขึ้น • ↑ ↓ = เลื่อนแถว • Alt+Enter ในช่อง Remarks = ขึ้นบรรทัดใหม่ • Route/Department พิมพ์เพื่อค้นหาจาก Master Data • * = บังคับกรอก (ตาม Key In เดิม)</p>
+                    </div>
+
+                    <!-- Section 6: Action Buttons -->
+                    <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+                        <button type="button" onclick="addBulkRows(1)" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50"><i class="fa-solid fa-plus"></i> Add Row</button>
+                        <button type="button" onclick="requestBulkClearAll()" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-rose-200 bg-white text-sm font-bold text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-broom"></i> Clear All</button>
+                        <button type="button" id="bulk-validate-btn" onclick="validateBulkRows()" class="sm:ml-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl border border-indigo-200 bg-indigo-50 text-sm font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"><i class="fa-solid fa-list-check"></i> Validate Data <span class="font-normal hidden sm:inline">• ตรวจสอบข้อมูล</span></button>
+                        <button type="button" id="bulk-save-btn" onclick="requestBulkSave()" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50"><i class="fa-solid fa-floppy-disk"></i> Save All Valid Records</button>
+                    </div>
+
+                    <!-- Section 7: Save Result -->
+                    <div id="bulk-result" class="hidden bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1.5">
+                                <span id="bulk-progress-label">Saving Records...</span><span id="bulk-progress-pct">0%</span>
+                            </div>
+                            <div class="h-3 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bulk-progress-bar-wrap"><div id="bulk-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width:0%"></div></div>
+                            <p id="bulk-progress-detail" class="text-[11px] text-slate-500 mt-1.5"></p>
+                        </div>
+                        <div id="bulk-result-summary" class="grid grid-cols-2 md:grid-cols-6 gap-3"></div>
+                        <div id="bulk-result-failed"></div>
+                        <div class="flex flex-col sm:flex-row flex-wrap gap-2">
+                            <button type="button" id="bulk-retry-btn" onclick="retryBulkFailed()" class="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600 disabled:opacity-40"><i class="fa-solid fa-rotate-right"></i> Retry Failed Records</button>
+                            <button type="button" onclick="downloadBulkErrorReport()" class="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50"><i class="fa-solid fa-file-arrow-down"></i> Download Error Report</button>
+                            <button type="button" onclick="clearBulkSavedRows()" class="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50"><i class="fa-solid fa-check-to-slot"></i> Clear Successfully Saved Records</button>
+                            <button type="button" onclick="startBulkNewBatch()" class="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50"><i class="fa-solid fa-file-circle-plus"></i> Start New Batch</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- v5.9.34-Bulk_KeyIn — one modal for every Bulk Key In confirmation (never a bare browser dialog for data-loss decisions) -->
+                <div id="bulk-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="bulk-modal-title">
+                    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+                        <div class="px-5 py-4 border-b border-slate-100"><h4 id="bulk-modal-title" class="text-base font-bold text-slate-800"></h4></div>
+                        <div id="bulk-modal-body" class="px-5 py-4 overflow-y-auto text-sm text-slate-700"></div>
+                        <div id="bulk-modal-actions" class="px-5 py-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2"></div>
+                    </div>
+                </div>
+
                 <section id="page-evidencecapture" class="page-section hidden max-w-6xl mx-auto space-y-5 animate-fade-in">
                     <div class="bg-white p-5 md:p-8 rounded-2xl shadow-sm border border-slate-200/80">
                         <div class="flex items-center gap-3 mb-1">
@@ -2062,6 +2220,16 @@
 
         // Requirement 4: Department Status Monitor — loaded once, filtered in Browser.
         let deptStatusData = null;
+        // v5.9.34-Bulk_KeyIn — Bulk Key In state (declared with the other page state so navigateTo can read it safely)
+        let bulkRows = [];
+        let bulkRowSeq = 0;
+        let bulkDocType = 'ALL';
+        let bulkFilter = 'ALL';
+        let bulkUndoSnapshot = null;
+        let bulkBusy = false;
+        let bulkLastRun = null;
+        let bulkFocusCell = null;
+        let bulkInitialized = false;
         let deptStatusTrackingType = 'ALL'; // v5.9.33-GNR — 'ALL' | 'GNR' (ตรวจสอบสถานะเอกสาร type filter)
 
         // Requirement 5: Report — loaded once per Month selected.
@@ -2390,6 +2558,8 @@
             if (typeof signaturePad !== 'undefined' && signaturePad) signaturePad.clear();
             deptStatusData = null;
             deptStatusTrackingType = 'ALL'; // v5.9.33-GNR: next user always starts at the default view
+            // v5.9.34-Bulk_KeyIn: never leave one user's pasted rows on screen for the next user
+            if (typeof resetBulkKeyInState === 'function') { resetBulkKeyInState(); bulkRowSeq = 0; }
             reportSummaryData = null;
             evidenceCaptureQueueItems = []; evidenceCaptureActiveTracking = null; evidenceCaptureNewImages = [];
             if (typeof returnSignaturePad !== 'undefined' && returnSignaturePad) returnSignaturePad.clear();
@@ -2600,6 +2770,7 @@
         const titles = {
             home: 'Digital Mail Service', dashboard: 'Executive Dashboard', operations: 'Operations Control', keyin: 'Document Entry (Key In)',
             gnr: 'Tracking GNR',
+            bulkkeyin: 'Bulk Key In',
             track: 'Track & Trace', esign: 'E-Signature', return: 'Document Return', report: 'Report',
             deptstatus: 'Department Status Monitor / ตรวจสอบสถานะเอกสาร',
             evidencecapture: 'Evidence Capture / แนบรูปหลักฐาน',
@@ -2623,6 +2794,8 @@
         function navigateTo(pageId) {
             const session = currentUser || getSession();
             if (!session || !session.token) return;
+            // v5.9.34-Bulk_KeyIn: never lose an unsaved Bulk table by navigating away by accident.
+            if (pageId !== 'bulkkeyin' && !confirmLeaveBulkKeyIn()) return;
             if (session.role === 'Operation Staff' && ['report'].includes(pageId)) {
                 alert('บัญชี Operation Staff ไม่มีสิทธิ์เข้าเมนูนี้');
                 return;
@@ -2656,6 +2829,7 @@
                 loadEsignDepartments();
             }
             if (pageId === 'deptstatus') loadDepartmentStatusMonitor();
+            if (pageId === 'bulkkeyin') initBulkKeyIn(); // v5.9.34-Bulk_KeyIn — no API call on open
             if (pageId === 'evidencecapture') loadEvidenceCaptureQueue();
             if (pageId === 'automail') { loadAutoMailSettings(); loadLineSettings(); }
             if (pageId === 'home') { loadMyWorkToday(); loadRecentActivity(); }
@@ -2683,7 +2857,7 @@
         // running the same Code.gs as this HTML file — most commonly because Code.gs was edited
         // but "Deploy > New version" was never pushed. This is exactly the kind of drift that
         // otherwise surfaces as confusing, hard-to-explain bugs.
-        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.33-GNR';
+        const FRONTEND_EXPECTED_BACKEND_VERSION = 'v5.9.34-Bulk_KeyIn';
 
         async function loadBackendCapabilities() {
             try {
@@ -7381,6 +7555,1033 @@
                 if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center text-rose-500 py-8">โหลดข้อมูลไม่สำเร็จ</td></tr>';
                 if (cardList) cardList.innerHTML = '<div class="text-center text-rose-500 text-xs py-8">โหลดข้อมูลไม่สำเร็จ</div>';
             }
+        }
+
+        /** ===================== BULK KEY IN (v5.9.34-Bulk_KeyIn) ===================== **/
+        // Excel-style table → Preview → Validate (Backend validateKeyInBulk) → Save All Valid
+        // (Backend saveKeyInBulk, chunked, verified, idempotent) → Result. Pasting NEVER saves.
+        // Every value is rendered with escapeHtml / DOM .value, never as raw HTML.
+        const BULK_MAX_ROWS = 300;              // table cap (render performance + one validate call)
+        const BULK_INITIAL_ROWS = 10;
+        const BULK_SAVE_CHUNK_SIZE = 25;        // rows per saveKeyInBulk call → real progress per finished chunk; Backend cap = 100
+        const BULK_API_TIMEOUT_MS = 120000;
+        const BULK_FIELDS = ['trackingId', 'route', 'department', 'senderName', 'remarks', 'documentCount'];
+        const BULK_FIELD_LABELS = { trackingId: 'Tracking Number', route: 'Route', department: 'Department', senderName: 'Sender', remarks: 'Remarks', documentCount: 'Document Count' };
+        const BULK_ROUTES = ['Ari Hills', 'BTSVP'];
+        const BULK_ROUTE_ALIASES = { 'ari hills': 'Ari Hills', 'ari hill': 'Ari Hills', 'btsvp': 'BTSVP', 'bts': 'BTSVP', 'bts tower': 'BTSVP' };
+        // Header aliases (Thai + English) used to recognise a header row in pasted data.
+        const BULK_HEADER_ALIASES = {
+            trackingId: ['trackingnumber', 'tracking', 'trackingid', 'trackingno', 'เลขพัสดุ', 'เลขtracking', 'หมายเลขติดตาม', 'เลขที่เอกสาร'],
+            route: ['route', 'เส้นทาง'],
+            department: ['department', 'dept', 'แผนก', 'หน่วยงาน'],
+            senderName: ['sender', 'sendername', 'ผู้ส่ง', 'ผู้ส่งเอกสาร', 'ชื่อผู้ส่ง'],
+            remarks: ['remarks', 'remark', 'หมายเหตุ', 'รายละเอียด', 'note', 'notes'],
+            documentCount: ['documentcount', 'doccount', 'จำนวนเอกสาร', 'จำนวน', 'qty']
+        };
+        const BULK_IGNORED_HEADERS = ['no', 'no.', 'ลำดับ', '#', 'validationstatus', 'status', 'action'];
+
+        function newBulkRow(data) {
+            const row = { id: 'b' + (++bulkRowSeq), status: 'pending', errors: [], warnings: [], selected: false, existing: null, savedTrackingId: '', initialStatus: '', runId: '', runSeq: null, failReason: '' };
+            BULK_FIELDS.forEach(function(f) { row[f] = data && data[f] != null ? String(data[f]) : ''; });
+            return row;
+        }
+        function isBulkRowEmpty(row) { return BULK_FIELDS.every(function(f) { return !String(row[f] || '').trim(); }); }
+        function getBulkNonEmptyRows() { return bulkRows.filter(function(r) { return !isBulkRowEmpty(r); }); }
+        function hasUnsavedBulkData() { return bulkRows.some(function(r) { return r.status !== 'saved' && !isBulkRowEmpty(r); }); }
+        function isBulkPageVisible() { const el = document.getElementById('page-bulkkeyin'); return !!el && !el.classList.contains('hidden'); }
+
+        function confirmLeaveBulkKeyIn() {
+            if (!isBulkPageVisible()) return true;
+            if (bulkBusy) { showSystemToast('กำลังบันทึกข้อมูล Bulk Key In กรุณารอให้เสร็จก่อนเปลี่ยนหน้า', 'error'); return false; }
+            if (!hasUnsavedBulkData()) return true;
+            return window.confirm('มีข้อมูลใน Bulk Key In ที่ยังไม่ได้บันทึก\nต้องการออกจากหน้านี้หรือไม่? (ข้อมูลในตารางจะยังอยู่จนกว่าจะออกจากระบบ)');
+        }
+        window.addEventListener('beforeunload', function(e) {
+            if (bulkBusy || hasUnsavedBulkData()) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        function initBulkKeyIn() {
+            if (!bulkInitialized) {
+                bulkInitialized = true;
+                const routeList = document.getElementById('bulk-route-list');
+                const deptList = document.getElementById('bulk-dept-list');
+                if (routeList) routeList.innerHTML = BULK_ROUTES.map(function(r) { return '<option value="' + escapeHtml(r) + '"></option>'; }).join('');
+                if (deptList) deptList.innerHTML = NTL_DEPARTMENTS.map(function(d) { return '<option value="' + escapeHtml(d) + '"></option>'; }).join('');
+                const ar = document.getElementById('bulk-apply-route');
+                const ad = document.getElementById('bulk-apply-dept');
+                if (ar) ar.insertAdjacentHTML('beforeend', BULK_ROUTES.map(function(r) { return '<option value="' + escapeHtml(r) + '">' + escapeHtml(r) + '</option>'; }).join(''));
+                if (ad) ad.insertAdjacentHTML('beforeend', NTL_DEPARTMENTS.map(function(d) { return '<option value="' + escapeHtml(d) + '">' + escapeHtml(d) + '</option>'; }).join(''));
+                const tbody = document.getElementById('bulk-table-body');
+                if (tbody) {
+                    tbody.addEventListener('paste', handleBulkPaste);
+                    tbody.addEventListener('input', handleBulkCellInput);
+                    tbody.addEventListener('keydown', handleBulkCellKeydown);
+                    tbody.addEventListener('focusin', function(e) {
+                        const cell = e.target.closest('[data-bulk-field]');
+                        if (cell) bulkFocusCell = { rowId: cell.closest('tr').dataset.rowId, field: cell.dataset.bulkField };
+                    });
+                }
+            }
+            if (!bulkRows.length) { for (let i = 0; i < BULK_INITIAL_ROWS; i++) bulkRows.push(newBulkRow()); }
+            renderBulkTypeControl();
+            renderBulkTable();
+        }
+
+        function resetBulkKeyInState() {
+            bulkRows = []; bulkDocType = 'ALL'; bulkFilter = 'ALL'; bulkUndoSnapshot = null; bulkLastRun = null; bulkFocusCell = null; bulkBusy = false;
+            document.getElementById('bulk-result')?.classList.add('hidden');
+            hideBulkBanner();
+        }
+
+        // ---------- local (instant) checks — the Backend is authoritative ----------
+        function bulkNorm(value) { return String(value == null ? '' : value).trim(); }
+        function bulkIsGnr(value) { return bulkNorm(value).slice(0, 3).toUpperCase() === 'GNR'; }
+        function bulkDupKey(value) { const v = bulkNorm(value); return bulkIsGnr(v) ? v.toUpperCase() : v; }
+        function bulkIsGeneratedRef(value) {
+            const v = bulkNorm(value);
+            return v === 'ธรรมดา' || v === 'จดหมายธรรมดา' || (!!v && !/\d/.test(v) && !/^(NTLB|NTLC)/i.test(v) && !bulkIsGnr(v));
+        }
+        function bulkResolveRoute(value) { return BULK_ROUTE_ALIASES[bulkNorm(value).toLowerCase()] || ''; }
+        function bulkResolveDept(value) {
+            const v = bulkNorm(value); if (!v) return '';
+            if (NTL_DEPARTMENTS.indexOf(v) !== -1) return v;
+            const lower = v.toLowerCase();
+            return NTL_DEPARTMENTS.find(function(d) { return d.toLowerCase() === lower; }) || '';
+        }
+        function bulkErr(field, code, message) { return { field: field, code: code, message: message }; }
+
+        function localBulkCheck(row) {
+            const errors = []; const warnings = [];
+            const t = bulkNorm(row.trackingId);
+            if (!t) errors.push(bulkErr('trackingId', 'TRACKING_REQUIRED', 'ไม่ได้ระบุ Tracking Number'));
+            else if (/^[=+\-@]/.test(t)) errors.push(bulkErr('trackingId', 'TRACKING_FORBIDDEN_CHAR', 'Tracking Number ขึ้นต้นด้วยอักขระที่ไม่อนุญาต (= + - @)'));
+            else if (/^\d+(\.\d+)?[eE][+\-]?\d+$/.test(t)) errors.push(bulkErr('trackingId', 'TRACKING_SCIENTIFIC', 'Excel แปลงเลขเป็น Scientific (เช่น 1.23E+11) — ตั้งคอลัมน์เป็น Text แล้วคัดลอกใหม่ ระบบจะไม่เดาเลขเดิม'));
+            else if (bulkDocType === 'GNR' && !bulkIsGnr(t)) errors.push(bulkErr('trackingId', 'INVALID_GNR_PREFIX', 'Tracking Number ต้องขึ้นต้นด้วย GNR'));
+            else if (bulkIsGnr(t) && (!/\d/.test(t.slice(3)) || /\s/.test(t.slice(3)))) errors.push(bulkErr('trackingId', 'INVALID_GNR_NUMBER', 'หมายเลขต่อท้าย GNR ไม่ถูกต้อง (ต้องมีตัวเลข และห้ามมีช่องว่าง)'));
+            else if (/^(NTLB|NTLC)/i.test(t) && !/^(NTLB|NTLC)\d{14}$/i.test(t)) errors.push(bulkErr('trackingId', 'INVALID_NTL_TRACKING', 'เลข Tracking ไม่ถูกต้อง กรุณากรอก NTLB/NTLC ตามด้วยตัวเลข 14 หลัก'));
+            else if (/^\d+$/.test(t)) warnings.push('NUMERIC_ONLY');
+            if (!bulkNorm(row.route)) errors.push(bulkErr('route', 'ROUTE_REQUIRED', 'กรุณาระบุ Route'));
+            else if (!bulkResolveRoute(row.route)) errors.push(bulkErr('route', 'ROUTE_NOT_FOUND', 'ไม่พบ Route ในระบบ'));
+            if (!bulkNorm(row.department)) errors.push(bulkErr('department', 'DEPARTMENT_REQUIRED', 'กรุณาระบุ Department'));
+            else if (!bulkResolveDept(row.department)) errors.push(bulkErr('department', 'DEPARTMENT_NOT_FOUND', 'ไม่พบ Department ในระบบ'));
+            if (!bulkNorm(row.senderName)) errors.push(bulkErr('senderName', 'SENDER_REQUIRED', 'กรุณาระบุผู้ส่งเอกสาร'));
+            const c = bulkNorm(row.documentCount);
+            if (c && (!/^\d+$/.test(c) || Number(c) < 1 || Number(c) > 999)) errors.push(bulkErr('documentCount', 'DOCUMENT_COUNT_INVALID', 'จำนวนเอกสารต้องเป็นตัวเลข 1–999'));
+            return { errors: errors, warnings: warnings };
+        }
+
+        // Re-evaluates every not-yet-validated row locally (instant red feedback, incl. duplicates
+        // inside the table). Rows the Backend already judged keep that verdict until edited.
+        function refreshBulkLocalState() {
+            const counts = {};
+            bulkRows.forEach(function(r) {
+                if (isBulkRowEmpty(r) || bulkIsGeneratedRef(r.trackingId) || !bulkNorm(r.trackingId)) return;
+                const k = bulkDupKey(r.trackingId); counts[k] = (counts[k] || 0) + 1;
+            });
+            bulkRows.forEach(function(r) {
+                if (r.status !== 'pending' && r.status !== 'localinvalid') return;
+                if (isBulkRowEmpty(r)) { r.status = 'pending'; r.errors = []; r.warnings = []; return; }
+                const c = localBulkCheck(r);
+                const k = bulkNorm(r.trackingId) && !bulkIsGeneratedRef(r.trackingId) ? bulkDupKey(r.trackingId) : '';
+                if (k && counts[k] > 1) c.errors.push(bulkErr('trackingId', 'DUPLICATE_IN_BATCH', 'Tracking Number ซ้ำภายในรายการที่กำลังบันทึก'));
+                r.errors = c.errors; r.warnings = c.warnings;
+                r.status = c.errors.length ? 'localinvalid' : 'pending';
+            });
+        }
+
+        // ---------- summary (each row counted in exactly ONE category) ----------
+        function bulkCategory(row) {
+            if (row.status === 'saved') return 'saved';
+            if (row.status === 'valid') return 'valid';
+            if (row.status === 'duplicate' || row.status === 'dupbatch') return 'duplicate';
+            if (row.status === 'localinvalid') {
+                const nonDup = row.errors.some(function(e) { return e.code !== 'DUPLICATE_IN_BATCH'; });
+                return nonDup ? 'invalid' : 'duplicate';
+            }
+            if (row.status === 'invalid' || row.status === 'failed') return 'invalid';
+            return 'pending'; // pending, saving, unknown
+        }
+        function renderBulkSummary() {
+            const rows = getBulkNonEmptyRows();
+            const c = { saved: 0, valid: 0, duplicate: 0, invalid: 0, pending: 0, unknown: 0 };
+            rows.forEach(function(r) { c[bulkCategory(r)]++; if (r.status === 'unknown') c.unknown++; });
+            const set = function(id, v) { const el = document.getElementById(id); if (el) el.textContent = Number(v).toLocaleString('th-TH'); };
+            set('bulk-sum-total', rows.length);
+            set('bulk-sum-valid', c.valid + c.saved);
+            set('bulk-sum-duplicate', c.duplicate);
+            set('bulk-sum-invalid', c.invalid);
+            set('bulk-sum-ready', c.valid);
+            const note = document.getElementById('bulk-sum-note');
+            if (note) {
+                const parts = [];
+                if (c.pending - c.unknown > 0) parts.push('รอตรวจสอบ ' + (c.pending - c.unknown) + ' รายการ (กด Validate Data)');
+                if (c.unknown) parts.push('รอยืนยันผลบันทึก ' + c.unknown + ' รายการ');
+                if (c.saved) parts.push('บันทึกแล้ว ' + c.saved + ' รายการ (นับรวมใน Valid)');
+                note.textContent = parts.join(' • ');
+            }
+            const saveBtn = document.getElementById('bulk-save-btn');
+            if (saveBtn) saveBtn.disabled = bulkBusy || c.valid === 0;
+            const valBtn = document.getElementById('bulk-validate-btn');
+            if (valBtn) valBtn.disabled = bulkBusy;
+        }
+
+        // ---------- rendering ----------
+        function bulkStatusHtml(row) {
+            const msgs = function(list) {
+                return (list || []).map(function(e) { return '<li>' + escapeHtml(e.message) + '</li>'; }).join('');
+            };
+            const warn = row.warnings && row.warnings.indexOf('NUMERIC_ONLY') !== -1
+                ? '<p class="mt-1 text-amber-700 font-normal"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ตัวเลขล้วน — ตรวจสอบว่า Excel ไม่ได้ตัดเลข 0 ด้านหน้า</p>' : '';
+            switch (row.status) {
+                case 'valid':
+                    return '<span class="inline-flex items-center gap-1 text-emerald-700 font-bold"><i class="fa-solid fa-circle-check"></i> ถูกต้อง พร้อมบันทึก</span>' +
+                        (row.resolvedTrackingNote ? '<p class="mt-1 text-slate-500 font-normal">' + escapeHtml(row.resolvedTrackingNote) + '</p>' : '') + warn;
+                case 'saved':
+                    return '<span class="inline-flex items-center gap-1 text-emerald-700 font-bold"><i class="fa-solid fa-circle-check"></i> Saved — บันทึกแล้ว</span>' +
+                        '<p class="mt-1 text-slate-600 font-normal break-all">' + escapeHtml(row.savedTrackingId) + (row.initialStatus ? ' • ' + escapeHtml(row.initialStatus) : '') + '</p>';
+                case 'saving':
+                    return '<span class="inline-flex items-center gap-1 text-sky-700 font-bold"><i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึก…</span>';
+                case 'unknown':
+                    return '<span class="inline-flex items-center gap-1 text-orange-600 font-bold"><i class="fa-solid fa-circle-question"></i> รอยืนยันผลการบันทึก</span><p class="mt-1 font-normal text-orange-700">' + escapeHtml(row.failReason || 'กด Retry Failed Records — ระบบจะตรวจสอบก่อนบันทึกซ้ำ') + '</p>';
+                case 'failed':
+                    return '<span class="inline-flex items-center gap-1 text-rose-600 font-bold"><i class="fa-solid fa-circle-xmark"></i> บันทึกไม่สำเร็จ</span><p class="mt-1 font-normal text-rose-600">' + escapeHtml(row.failReason || '') + '</p>';
+                case 'duplicate':
+                case 'dupbatch':
+                case 'invalid':
+                case 'localinvalid': {
+                    const title = bulkCategory(row) === 'duplicate' ? '<i class="fa-solid fa-clone"></i> Tracking ซ้ำ' : '<i class="fa-solid fa-circle-xmark"></i> ไม่ผ่าน Validation';
+                    const ex = row.existing ? '<p class="mt-1 font-normal text-slate-600">รายการเดิม: ' + escapeHtml([row.existing.registeredAt, row.existing.status, row.existing.route, row.existing.department].filter(Boolean).join(' • ')) + '</p>' : '';
+                    return '<span class="inline-flex items-center gap-1 text-rose-600 font-bold">' + title + '</span><ul class="mt-1 list-disc pl-4 font-normal text-rose-600 space-y-0.5">' + msgs(row.errors) + '</ul>' + ex + warn;
+                }
+                default:
+                    if (isBulkRowEmpty(row)) return '<span class="text-slate-400"><i class="fa-regular fa-circle mr-1"></i>—</span>';
+                    return '<span class="inline-flex items-center gap-1 text-amber-600 font-bold"><i class="fa-regular fa-clock"></i> รอตรวจสอบ (Pending Validation)</span>' + warn;
+            }
+        }
+
+        function bulkRowVisible(row) {
+            if (bulkFilter === 'ALL') return true;
+            const cat = bulkCategory(row);
+            if (bulkFilter === 'VALID') return cat === 'valid' || cat === 'saved';
+            if (bulkFilter === 'DUPLICATE') return cat === 'duplicate';
+            if (bulkFilter === 'INVALID') return cat === 'invalid' || row.status === 'unknown';
+            return true;
+        }
+
+        function bulkCellClass(row, field) {
+            const bad = (row.errors || []).some(function(e) { return e.field === field; });
+            return 'bulk-cell w-full rounded-lg border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 ' +
+                (bad ? 'border-rose-400 bg-rose-50 text-rose-800' : 'border-slate-200 bg-white') + (row.status === 'saved' ? ' bg-slate-50 text-slate-500' : '');
+        }
+
+        function renderBulkRowHtml(row, displayNo) {
+            const locked = row.status === 'saved' || row.status === 'saving' || bulkBusy;
+            const dis = locked ? ' disabled' : '';
+            const input = function(field, extra) {
+                return '<input type="text" data-bulk-field="' + field + '" value="' + escapeHtml(row[field]) + '" class="' + bulkCellClass(row, field) + '"' + dis + (extra || '') + ' aria-label="' + escapeHtml(BULK_FIELD_LABELS[field] + ' แถว ' + displayNo) + '">';
+            };
+            const rowTone = row.status === 'saved' ? 'bg-emerald-50/40' : (bulkCategory(row) === 'invalid' || bulkCategory(row) === 'duplicate' ? 'bg-rose-50/40' : '');
+            return '<tr data-row-id="' + escapeHtml(row.id) + '" class="border-t border-slate-100 align-top ' + rowTone + '">' +
+                '<td class="px-2 py-2 text-center text-xs font-bold text-slate-400">' + displayNo + '</td>' +
+                '<td class="px-2 py-2 text-center"><input type="checkbox" class="bulk-row-check" aria-label="เลือกแถว ' + displayNo + '"' + (row.selected ? ' checked' : '') + dis + ' onchange="toggleBulkRowSelected(\'' + escapeHtml(row.id) + '\', this.checked)"></td>' +
+                '<td class="px-1.5 py-1.5">' + input('trackingId', ' autocomplete="off" spellcheck="false" placeholder="เช่น GNR00001234"') + '</td>' +
+                '<td class="px-1.5 py-1.5">' + input('route', ' list="bulk-route-list" autocomplete="off"') + '</td>' +
+                '<td class="px-1.5 py-1.5">' + input('department', ' list="bulk-dept-list" autocomplete="off"') + '</td>' +
+                '<td class="px-1.5 py-1.5">' + input('senderName', ' maxlength="200" autocomplete="off"') + '</td>' +
+                '<td class="px-1.5 py-1.5"><textarea data-bulk-field="remarks" rows="1" maxlength="1000" class="' + bulkCellClass(row, 'remarks') + ' resize-y min-h-[34px]"' + dis + ' aria-label="Remarks แถว ' + displayNo + '">' + escapeHtml(row.remarks) + '</textarea></td>' +
+                '<td class="px-1.5 py-1.5">' + input('documentCount', ' inputmode="numeric" placeholder="1"') + '</td>' +
+                '<td class="px-2 py-2 text-[11px] bulk-status-cell">' + bulkStatusHtml(row) + '</td>' +
+                '<td class="px-2 py-2 text-center"><button type="button" class="w-8 h-8 rounded-lg text-rose-500 hover:bg-rose-50 disabled:opacity-30" title="Delete Row" aria-label="ลบแถว ' + displayNo + '"' + dis + ' onclick="deleteBulkRow(\'' + escapeHtml(row.id) + '\')"><i class="fa-solid fa-trash-can"></i></button></td>' +
+                '</tr>';
+        }
+
+        function renderBulkTable() {
+            refreshBulkLocalState();
+            const tbody = document.getElementById('bulk-table-body');
+            if (!tbody) return;
+            const visible = [];
+            bulkRows.forEach(function(r, i) { if (bulkRowVisible(r)) visible.push({ row: r, no: i + 1 }); });
+            tbody.innerHTML = visible.length
+                ? visible.map(function(v) { return renderBulkRowHtml(v.row, v.no); }).join('')
+                : '<tr><td colspan="10" class="px-4 py-10 text-center text-sm text-slate-500">ไม่มีรายการตามตัวกรองที่เลือก</td></tr>';
+            document.querySelectorAll('.bulk-filter-btn').forEach(function(btn) {
+                const active = btn.dataset.bulkFilter === bulkFilter;
+                btn.setAttribute('aria-checked', active ? 'true' : 'false');
+                btn.className = 'bulk-filter-btn min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap ' + (active ? 'bg-white shadow-sm text-indigo-700 ring-1 ring-indigo-200' : 'text-slate-500 hover:text-slate-700');
+            });
+            const selAll = document.getElementById('bulk-select-all');
+            const selectable = bulkRows.filter(function(r) { return r.status !== 'saved'; });
+            if (selAll) selAll.checked = selectable.length > 0 && selectable.every(function(r) { return r.selected; });
+            const undo = document.getElementById('bulk-undo-btn');
+            if (undo) undo.disabled = !bulkUndoSnapshot || bulkBusy;
+            renderBulkSummary();
+        }
+
+        function updateBulkRowStatusCell(row) {
+            const tr = document.querySelector('#bulk-table-body tr[data-row-id="' + row.id + '"]');
+            if (!tr) return;
+            const cell = tr.querySelector('.bulk-status-cell');
+            if (cell) cell.innerHTML = bulkStatusHtml(row);
+            tr.querySelectorAll('[data-bulk-field]').forEach(function(el) {
+                const keepTextarea = el.tagName === 'TEXTAREA' ? ' resize-y min-h-[34px]' : '';
+                el.className = bulkCellClass(row, el.dataset.bulkField) + keepTextarea;
+            });
+        }
+
+        function renderBulkTypeControl() {
+            [['ALL', 'bulk-type-all'], ['GNR', 'bulk-type-gnr']].forEach(function(p) {
+                const btn = document.getElementById(p[1]); if (!btn) return;
+                const active = bulkDocType === p[0];
+                btn.setAttribute('aria-checked', active ? 'true' : 'false');
+                btn.className = 'bulk-type-btn flex-1 min-h-[40px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-2 ' + (active ? 'bg-white shadow-sm text-emerald-700 ring-1 ring-emerald-200' : 'text-slate-500 hover:text-slate-700');
+            });
+            const hint = document.getElementById('bulk-type-hint');
+            if (hint) hint.textContent = bulkDocType === 'GNR'
+                ? 'รับเฉพาะ Tracking Number ที่ขึ้นต้นด้วย GNR (เงื่อนไขเดียวกับเมนู Tracking GNR) • ไม่เติม GNR ให้อัตโนมัติ'
+                : 'รองรับ Tracking ทุกประเภทเหมือนเมนู Key In (รวม Tracking GNR, ธรรมดา และเอกสารไม่มี Tracking)';
+        }
+
+        // ---------- state changes ----------
+        function markBulkRowPending(row) {
+            if (row.status === 'saved') return;
+            row.status = 'pending'; row.errors = []; row.existing = null; row.resolvedTrackingNote = ''; row.failReason = '';
+        }
+
+        function setBulkDocumentType(type) {
+            if (bulkBusy) return;
+            const next = type === 'GNR' ? 'GNR' : 'ALL';
+            if (next === bulkDocType) return;
+            bulkDocType = next;
+            // Re-check everything under the new rule; never delete what the user typed.
+            bulkRows.forEach(markBulkRowPending);
+            renderBulkTypeControl();
+            renderBulkTable();
+        }
+
+        function setBulkFilter(filter) { bulkFilter = filter; renderBulkTable(); }
+
+        function findBulkRow(id) { return bulkRows.find(function(r) { return r.id === id; }); }
+
+        function handleBulkCellInput(e) {
+            const el = e.target.closest('[data-bulk-field]'); if (!el) return;
+            const row = findBulkRow(el.closest('tr').dataset.rowId); if (!row || row.status === 'saved') return;
+            row[el.dataset.bulkField] = el.value;
+            const wasJudged = row.status !== 'pending' && row.status !== 'localinvalid';
+            markBulkRowPending(row);
+            // A changed Tracking can create/clear an in-table duplicate on OTHER rows too.
+            if (el.dataset.bulkField === 'trackingId' || wasJudged) {
+                bulkRows.forEach(function(r) { if (r !== row && (r.status === 'dupbatch' || (r.status === 'localinvalid' && r.errors.some(function(x) { return x.code === 'DUPLICATE_IN_BATCH'; })))) markBulkRowPending(r); });
+            }
+            refreshBulkLocalState();
+            bulkRows.forEach(function(r) { if (r.status === 'pending' || r.status === 'localinvalid') updateBulkRowStatusCell(r); });
+            renderBulkSummary();
+        }
+
+        function toggleBulkRowSelected(id, checked) { const r = findBulkRow(id); if (r) r.selected = !!checked; renderBulkSummary(); const all = document.getElementById('bulk-select-all'); if (all && !checked) all.checked = false; }
+        function toggleBulkSelectAll(checked) { bulkRows.forEach(function(r) { if (r.status !== 'saved') r.selected = !!checked; }); renderBulkTable(); }
+
+        function addBulkRows(count) {
+            if (bulkBusy) return;
+            const room = BULK_MAX_ROWS - bulkRows.length;
+            if (room <= 0) { showSystemToast('ตารางรองรับสูงสุด ' + BULK_MAX_ROWS + ' แถวต่อชุด', 'error'); return; }
+            for (let i = 0; i < Math.min(count, room); i++) bulkRows.push(newBulkRow());
+            if (bulkFilter !== 'ALL') bulkFilter = 'ALL';
+            renderBulkTable();
+            const last = bulkRows[bulkRows.length - 1];
+            focusBulkCell(last.id, 'trackingId');
+        }
+
+        function deleteBulkRow(id) {
+            if (bulkBusy) return;
+            const row = findBulkRow(id); if (!row || row.status === 'saved') return;
+            bulkRows = bulkRows.filter(function(r) { return r.id !== id; });
+            bulkRows.forEach(function(r) { if (r.status === 'dupbatch') markBulkRowPending(r); });
+            if (!bulkRows.length) bulkRows.push(newBulkRow());
+            renderBulkTable();
+        }
+
+        function deleteBulkSelectedRows() {
+            if (bulkBusy) return;
+            const selected = bulkRows.filter(function(r) { return r.selected && r.status !== 'saved'; });
+            if (!selected.length) { showSystemToast('กรุณาเลือกแถวที่ต้องการลบ', 'error'); return; }
+            openBulkModal('ลบแถวที่เลือก', '<p>ต้องการลบ <b>' + selected.length + '</b> แถวที่เลือกออกจากตารางหรือไม่? (ยังไม่มีการบันทึกลงระบบ)</p>', [
+                { label: 'ยกเลิก', style: 'secondary' },
+                { label: 'ลบ ' + selected.length + ' แถว', style: 'danger', onClick: function() {
+                    bulkRows = bulkRows.filter(function(r) { return !(r.selected && r.status !== 'saved'); });
+                    bulkRows.forEach(function(r) { if (r.status === 'dupbatch') markBulkRowPending(r); });
+                    if (!bulkRows.length) bulkRows.push(newBulkRow());
+                    renderBulkTable();
+                } }
+            ]);
+        }
+
+        function clearBulkFocusedCell() {
+            if (bulkBusy || !bulkFocusCell) { if (!bulkFocusCell) showSystemToast('คลิกช่องที่ต้องการล้างก่อน', 'error'); return; }
+            const row = findBulkRow(bulkFocusCell.rowId); if (!row || row.status === 'saved') return;
+            row[bulkFocusCell.field] = '';
+            markBulkRowPending(row);
+            renderBulkTable();
+            focusBulkCell(row.id, bulkFocusCell.field);
+        }
+
+        function requestBulkClearAll() {
+            if (bulkBusy) return;
+            if (!getBulkNonEmptyRows().length) { bulkRows = []; initBulkKeyIn(); return; }
+            openBulkModal('ล้างข้อมูลทั้งหมด (Clear All)', '<p>ข้อมูลทั้งหมดในตารางจะถูกล้าง รายการที่ <b>บันทึกแล้ว</b> ยังอยู่ในระบบตามปกติ</p><p class="mt-2 text-rose-600 font-bold">รายการที่ยังไม่ได้บันทึกจะหายไป และย้อนกลับไม่ได้</p>', [
+                { label: 'ยกเลิก', style: 'secondary' },
+                { label: 'ล้างทั้งหมด', style: 'danger', onClick: function() { resetBulkKeyInState(); initBulkKeyIn(); } }
+            ]);
+        }
+
+        // ---------- Apply to All ----------
+        function applyBulkToAll() {
+            if (bulkBusy) return;
+            const values = {
+                route: document.getElementById('bulk-apply-route')?.value || '',
+                department: document.getElementById('bulk-apply-dept')?.value || '',
+                senderName: (document.getElementById('bulk-apply-sender')?.value || '').trim(),
+                remarks: (document.getElementById('bulk-apply-remarks')?.value || '').trim()
+            };
+            const fields = Object.keys(values).filter(function(k) { return values[k]; });
+            if (!fields.length) { showSystemToast('กรุณาเลือก Route / Department หรือกรอก Sender / Remarks ที่ต้องการใช้', 'error'); return; }
+            const scope = (document.querySelector('input[name="bulk-apply-scope"]:checked') || {}).value || 'all';
+            const mode = (document.querySelector('input[name="bulk-apply-mode"]:checked') || {}).value || 'empty';
+            const targets = bulkRows.filter(function(r) {
+                if (r.status === 'saved' || isBulkRowEmpty(r)) return false;
+                return scope === 'selected' ? r.selected : true;
+            });
+            if (!targets.length) { showSystemToast(scope === 'selected' ? 'ยังไม่ได้เลือกแถว (ใช้ช่อง ✓ หน้าแถว)' : 'ยังไม่มีรายการในตาราง', 'error'); return; }
+
+            const run = function() {
+                let changed = 0;
+                targets.forEach(function(r) {
+                    let rowChanged = false;
+                    fields.forEach(function(f) {
+                        if (mode === 'empty' && bulkNorm(r[f])) return;
+                        if (r[f] !== values[f]) { r[f] = values[f]; rowChanged = true; }
+                    });
+                    if (rowChanged) { markBulkRowPending(r); changed++; }
+                });
+                renderBulkTable();
+                showSystemToast('Apply แล้ว ' + changed + ' รายการ (' + fields.map(function(f) { return BULK_FIELD_LABELS[f]; }).join(', ') + ') — กรุณา Validate Data อีกครั้ง', 'success');
+            };
+
+            if (mode === 'overwrite') {
+                const overwritten = targets.filter(function(r) { return fields.some(function(f) { return bulkNorm(r[f]) && r[f] !== values[f]; }); }).length;
+                openBulkModal('ยืนยันการเขียนทับข้อมูล', '<p>จะเขียนทับ <b>' + escapeHtml(fields.map(function(f) { return BULK_FIELD_LABELS[f]; }).join(', ')) + '</b> ใน <b>' + targets.length + '</b> รายการ</p><p class="mt-2">มีค่าเดิมที่จะถูกแทนที่ใน <b>' + overwritten + '</b> รายการ</p>', [
+                    { label: 'ยกเลิก', style: 'secondary' },
+                    { label: 'ยืนยันเขียนทับ', style: 'danger', onClick: run }
+                ]);
+            } else {
+                run();
+            }
+        }
+
+        // ---------- Excel paste ----------
+        // Excel / Excel Online put TSV on the clipboard. Cells that contain a TAB, a line break or a
+        // quote are wrapped in "…" with inner quotes doubled — this parser follows that rule so a
+        // multi-line Remarks cell stays ONE cell. Values are never converted to numbers.
+        function parseBulkClipboard(text) {
+            text = String(text || '').replace(/\r\n?/g, '\n');
+            if (text.endsWith('\n')) text = text.slice(0, -1);
+            const rows = []; let row = []; let field = ''; let inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (inQuotes) {
+                    if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQuotes = false; }
+                    else field += ch;
+                } else if (ch === '"' && field === '') {
+                    inQuotes = true;
+                } else if (ch === '\t') { row.push(field); field = ''; }
+                else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+                else field += ch;
+            }
+            row.push(field); rows.push(row);
+            return rows;
+        }
+
+        function bulkHeaderKey(cell) { return String(cell || '').toLowerCase().replace(/[\s_\-*.:]/g, ''); }
+        function detectBulkHeader(firstRow) {
+            let known = 0, unknown = 0; const mapping = [];
+            firstRow.forEach(function(cell) {
+                const key = bulkHeaderKey(cell);
+                const field = Object.keys(BULK_HEADER_ALIASES).find(function(f) { return BULK_HEADER_ALIASES[f].indexOf(key) !== -1; });
+                if (field) { known++; mapping.push(field); }
+                else { if (key && BULK_IGNORED_HEADERS.indexOf(key) === -1) unknown++; mapping.push(null); }
+            });
+            return { isHeader: known >= 1 && known >= unknown, mapping: mapping, hasUnknown: unknown > 0 };
+        }
+
+        function handleBulkPaste(e) {
+            const el = e.target.closest('[data-bulk-field]'); if (!el || bulkBusy) return;
+            const text = (e.clipboardData || window.clipboardData).getData('text');
+            if (!text) return;
+            const grid = parseBulkClipboard(text);
+            // A single plain value goes into the cell the normal way.
+            if (grid.length === 1 && grid[0].length === 1 && text.indexOf('\n') === -1) return;
+            e.preventDefault();
+
+            const startRowId = el.closest('tr').dataset.rowId;
+            const startField = el.dataset.bulkField;
+            const startCol = BULK_FIELDS.indexOf(startField);
+            const header = detectBulkHeader(grid[0]);
+            const dataRows = header.isHeader ? grid.slice(1) : grid;
+            const width = Math.max.apply(null, grid.map(function(r) { return r.length; }));
+
+            let mapping;
+            let needsReview = false;
+            if (header.isHeader) {
+                mapping = header.mapping.concat(new Array(Math.max(0, width - header.mapping.length)).fill(null));
+                needsReview = header.hasUnknown;
+            } else {
+                mapping = [];
+                for (let j = 0; j < width; j++) mapping.push(BULK_FIELDS[startCol + j] || null);
+                needsReview = startCol + width > BULK_FIELDS.length; // more columns than the table has from here
+            }
+            const apply = function(finalMapping) { applyBulkPaste(dataRows, finalMapping, header.isHeader ? bulkRows[0].id : startRowId, header.isHeader); };
+            if (needsReview) openBulkMappingModal(grid, header, mapping, apply);
+            else apply(mapping);
+        }
+
+        // Writes pasted rows from the start row downward (skips Saved rows, skips blank pasted lines,
+        // grows the table up to BULK_MAX_ROWS). Takes an Undo snapshot first.
+        function applyBulkPaste(dataRows, mapping, startRowId, fromTop) {
+            if (bulkFilter !== 'ALL') bulkFilter = 'ALL';
+            bulkUndoSnapshot = JSON.stringify({ rows: bulkRows, seq: bulkRowSeq });
+            let idx = Math.max(0, bulkRows.findIndex(function(r) { return r.id === startRowId; }));
+            // From a header paste: start at the first EMPTY row so existing data is never overwritten.
+            if (fromTop) { const firstEmpty = bulkRows.findIndex(function(r) { return isBulkRowEmpty(r); }); idx = firstEmpty === -1 ? bulkRows.length : firstEmpty; }
+            let written = 0, skippedBlank = 0, truncated = 0, sciCount = 0, numericCount = 0;
+            dataRows.forEach(function(cells) {
+                const values = {};
+                mapping.forEach(function(field, j) {
+                    if (!field) return;
+                    let v = cells[j] == null ? '' : String(cells[j]);
+                    v = field === 'remarks' ? v.replace(/^\s+|\s+$/g, '') : v.replace(/\s+/g, ' ').trim();
+                    values[field] = v;
+                });
+                if (!Object.keys(values).some(function(f) { return values[f]; })) { skippedBlank++; return; }
+                while (idx < bulkRows.length && bulkRows[idx].status === 'saved') idx++;
+                if (idx >= bulkRows.length) {
+                    if (bulkRows.length >= BULK_MAX_ROWS) { truncated++; return; }
+                    bulkRows.push(newBulkRow());
+                }
+                const row = bulkRows[idx];
+                Object.keys(values).forEach(function(f) { row[f] = values[f]; });
+                markBulkRowPending(row);
+                if (/^\d+(\.\d+)?[eE][+\-]?\d+$/.test(values.trackingId || '')) sciCount++;
+                else if (/^\d+$/.test(values.trackingId || '')) numericCount++;
+                written++; idx++;
+            });
+            bulkRows.forEach(function(r) { if (r.status === 'dupbatch') markBulkRowPending(r); });
+            renderBulkTable();
+
+            const notes = ['วางข้อมูลแล้ว ' + written + ' แถว (' + mapping.filter(Boolean).map(function(f) { return BULK_FIELD_LABELS[f]; }).join(' → ') + ') — ยังไม่ได้บันทึก กรุณากด Validate Data'];
+            let tone = 'info';
+            if (skippedBlank) notes.push('ข้ามบรรทัดว่าง ' + skippedBlank + ' บรรทัด');
+            if (truncated) { notes.push('ไม่ได้วาง ' + truncated + ' แถว เพราะตารางรองรับสูงสุด ' + BULK_MAX_ROWS + ' แถว — บันทึกชุดนี้ก่อนแล้วจึงวางส่วนที่เหลือ'); tone = 'warn'; }
+            if (sciCount) { notes.push('พบ ' + sciCount + ' รายการที่ Excel แปลงเป็น Scientific (เช่น 1.23E+11) — ระบบไม่เดาเลขเดิม กรุณาตั้งคอลัมน์ Tracking เป็น Text ใน Excel แล้วคัดลอกใหม่'); tone = 'error'; }
+            if (numericCount) { notes.push('พบ ' + numericCount + ' รายการเป็นตัวเลขล้วน — ตรวจสอบว่า Excel ไม่ได้ตัดเลข 0 ด้านหน้า (ระบบเก็บตามที่วางจริงเท่านั้น)'); if (tone === 'info') tone = 'warn'; }
+            showBulkBanner(notes, tone);
+        }
+
+        function undoBulkLastPaste() {
+            if (!bulkUndoSnapshot || bulkBusy) return;
+            try {
+                const snap = JSON.parse(bulkUndoSnapshot);
+                bulkRows = snap.rows; bulkRowSeq = snap.seq;
+            } catch (err) { /* snapshot is always our own JSON */ }
+            bulkUndoSnapshot = null;
+            hideBulkBanner();
+            renderBulkTable();
+            showSystemToast('ย้อนกลับการวางข้อมูลครั้งล่าสุดแล้ว', 'success');
+        }
+
+        function openBulkMappingModal(grid, header, mapping, onConfirm) {
+            const sampleRows = header.isHeader ? grid.slice(1, 3) : grid.slice(0, 2);
+            const width = mapping.length;
+            const options = function(selected) {
+                return '<option value="">— ไม่นำเข้า —</option>' + BULK_FIELDS.map(function(f) { return '<option value="' + f + '"' + (selected === f ? ' selected' : '') + '>' + escapeHtml(BULK_FIELD_LABELS[f]) + '</option>'; }).join('');
+            };
+            let body = '<p class="text-amber-700 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>จำนวนคอลัมน์ที่วาง (' + width + ') ไม่ตรงกับโครงสร้างตาราง กรุณาตรวจสอบ Column Mapping ก่อนนำเข้า</p>' +
+                '<p class="text-xs text-slate-500 mt-1">ตารางรองรับ: ' + BULK_FIELDS.map(function(f) { return escapeHtml(BULK_FIELD_LABELS[f]); }).join(', ') + '</p>' +
+                '<div class="mt-3 space-y-2">';
+            for (let j = 0; j < width; j++) {
+                const head = header.isHeader ? grid[0][j] : 'คอลัมน์ ' + (j + 1);
+                const sample = sampleRows.map(function(r) { return r[j] || ''; }).filter(Boolean).slice(0, 2).join(' | ');
+                body += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center rounded-lg border border-slate-200 p-2">' +
+                    '<div class="min-w-0"><p class="text-xs font-bold text-slate-700 truncate">' + escapeHtml(head || ('คอลัมน์ ' + (j + 1))) + '</p><p class="text-[11px] text-slate-500 truncate">ตัวอย่าง: ' + escapeHtml(sample || '-') + '</p></div>' +
+                    '<select data-map-col="' + j + '" class="w-full border border-slate-200 p-2 rounded-lg text-sm bg-white">' + options(mapping[j]) + '</select></div>';
+            }
+            body += '</div><p id="bulk-map-error" class="hidden mt-2 text-xs font-bold text-rose-600"></p>';
+            openBulkModal('ตรวจสอบ Column Mapping', body, [
+                { label: 'ยกเลิก', style: 'secondary' },
+                { label: 'นำเข้าตาม Mapping นี้', style: 'primary', keepOpen: true, onClick: function() {
+                    const finalMap = [];
+                    document.querySelectorAll('#bulk-modal [data-map-col]').forEach(function(sel) { finalMap[Number(sel.dataset.mapCol)] = sel.value || null; });
+                    const used = finalMap.filter(Boolean);
+                    const errEl = document.getElementById('bulk-map-error');
+                    if (!used.length || used.length !== new Set(used).size) {
+                        if (errEl) { errEl.textContent = !used.length ? 'กรุณาเลือกอย่างน้อย 1 คอลัมน์' : 'มีการเลือกคอลัมน์ปลายทางซ้ำกัน กรุณาแก้ไข'; errEl.classList.remove('hidden'); }
+                        return false;
+                    }
+                    closeBulkModal();
+                    onConfirm(finalMap);
+                } }
+            ]);
+        }
+
+        // ---------- keyboard navigation ----------
+        function focusBulkCell(rowId, field) {
+            const el = document.querySelector('#bulk-table-body tr[data-row-id="' + rowId + '"] [data-bulk-field="' + field + '"]');
+            if (el) { el.focus(); if (el.select && el.tagName === 'INPUT') el.select(); }
+            return !!el;
+        }
+        function handleBulkCellKeydown(e) {
+            const el = e.target.closest('[data-bulk-field]'); if (!el) return;
+            const tr = el.closest('tr');
+            const rows = Array.from(document.querySelectorAll('#bulk-table-body tr[data-row-id]'));
+            const ri = rows.indexOf(tr);
+            const field = el.dataset.bulkField;
+            const fi = BULK_FIELDS.indexOf(field);
+            const isArea = el.tagName === 'TEXTAREA';
+            const moveRow = function(delta) {
+                let target = rows[ri + delta];
+                if (!target && delta > 0 && !isBulkRowEmpty(findBulkRow(tr.dataset.rowId) || {}) && bulkFilter === 'ALL') {
+                    addBulkRows(1); return; // Enter on the last filled row adds a row, like a spreadsheet
+                }
+                if (target) focusBulkCell(target.dataset.rowId, field);
+            };
+            if (e.key === 'Enter' && !e.altKey) { e.preventDefault(); moveRow(e.shiftKey ? -1 : 1); return; }
+            if (e.key === 'Enter' && e.altKey && isArea) { // Alt+Enter = new line inside Remarks (Excel behaviour)
+                e.preventDefault();
+                const pos = el.selectionStart;
+                el.value = el.value.slice(0, pos) + '\n' + el.value.slice(el.selectionEnd);
+                el.selectionStart = el.selectionEnd = pos + 1;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                return;
+            }
+            if (e.key === 'ArrowDown' && (!isArea || el.selectionStart === el.value.length)) { e.preventDefault(); moveRow(1); return; }
+            if (e.key === 'ArrowUp' && (!isArea || el.selectionStart === 0)) { e.preventDefault(); moveRow(-1); return; }
+            if (e.key === 'ArrowLeft' && el.selectionStart === 0 && el.selectionEnd === 0 && fi > 0) { e.preventDefault(); focusBulkCell(tr.dataset.rowId, BULK_FIELDS[fi - 1]); return; }
+            if (e.key === 'ArrowRight' && el.selectionStart === el.value.length && fi < BULK_FIELDS.length - 1) { e.preventDefault(); focusBulkCell(tr.dataset.rowId, BULK_FIELDS[fi + 1]); }
+        }
+
+        // ---------- banner + modal ----------
+        function showBulkBanner(lines, tone) {
+            const el = document.getElementById('bulk-banner'); if (!el) return;
+            const cls = { info: 'border-sky-200 bg-sky-50 text-sky-800', warn: 'border-amber-200 bg-amber-50 text-amber-800', error: 'border-rose-200 bg-rose-50 text-rose-700', success: 'border-emerald-200 bg-emerald-50 text-emerald-800' };
+            const icon = { info: 'fa-circle-info', warn: 'fa-triangle-exclamation', error: 'fa-circle-exclamation', success: 'fa-circle-check' };
+            el.className = 'mx-4 mt-4 rounded-xl border p-3 text-xs ' + (cls[tone] || cls.info);
+            el.innerHTML = '<div class="flex items-start gap-2"><i class="fa-solid ' + (icon[tone] || icon.info) + ' mt-0.5"></i><div class="min-w-0 space-y-1">' + lines.map(function(l) { return '<p>' + escapeHtml(l) + '</p>'; }).join('') + '</div><button type="button" class="ml-auto text-current opacity-60 hover:opacity-100" aria-label="ปิด" onclick="hideBulkBanner()"><i class="fa-solid fa-xmark"></i></button></div>';
+        }
+        function hideBulkBanner() { const el = document.getElementById('bulk-banner'); if (el) { el.className = 'hidden'; el.innerHTML = ''; } }
+
+        let bulkModalHandlers = [];
+        function openBulkModal(title, bodyHtml, actions) {
+            const modal = document.getElementById('bulk-modal'); if (!modal) return;
+            document.getElementById('bulk-modal-title').textContent = title;
+            document.getElementById('bulk-modal-body').innerHTML = bodyHtml;
+            bulkModalHandlers = actions || [];
+            const styles = { primary: 'bg-emerald-600 text-white hover:bg-emerald-700', danger: 'bg-rose-600 text-white hover:bg-rose-700', secondary: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50', warn: 'bg-amber-500 text-white hover:bg-amber-600' };
+            document.getElementById('bulk-modal-actions').innerHTML = bulkModalHandlers.map(function(a, i) {
+                return '<button type="button" data-bulk-modal-action="' + i + '" class="min-h-[42px] px-4 rounded-xl text-sm font-bold ' + (styles[a.style] || styles.secondary) + '">' + escapeHtml(a.label) + '</button>';
+            }).join('');
+            document.querySelectorAll('#bulk-modal-actions [data-bulk-modal-action]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const a = bulkModalHandlers[Number(btn.dataset.bulkModalAction)];
+                    if (a && a.keepOpen) { if (a.onClick) a.onClick(); return; }
+                    closeBulkModal();
+                    if (a && a.onClick) a.onClick();
+                });
+            });
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            const first = modal.querySelector('#bulk-modal-actions button:last-child'); if (first) first.focus();
+        }
+        function closeBulkModal() { document.getElementById('bulk-modal')?.classList.add('hidden'); document.body.classList.remove('overflow-hidden'); bulkModalHandlers = []; }
+
+        // ---------- Validate (Backend, authoritative) ----------
+        function bulkItemPayload(row) {
+            return { clientRowId: row.id, trackingId: row.trackingId, route: row.route, department: row.department, senderName: row.senderName, remarks: row.remarks, documentCount: row.documentCount };
+        }
+        const BULK_STATUS_MAP = { VALID: 'valid', INVALID: 'invalid', DUPLICATE: 'duplicate', DUPLICATE_IN_BATCH: 'dupbatch' };
+
+        async function validateBulkRows() {
+            if (bulkBusy || !requireGas()) return false;
+            const targets = bulkRows.filter(function(r) { return !isBulkRowEmpty(r) && r.status !== 'saved' && r.status !== 'unknown'; });
+            if (!targets.length) { showSystemToast('ยังไม่มีรายการให้ตรวจสอบ', 'error'); return false; }
+            bulkBusy = true; renderBulkTable();
+            showGlobalLoading('กำลังตรวจสอบข้อมูล ' + targets.length + ' รายการกับฐานข้อมูล');
+            let ok = false;
+            try {
+                const raw = await apiCall('validateKeyInBulk', { authToken: getAuthToken(), documentType: bulkDocType, items: targets.map(bulkItemPayload) }, { timeoutMs: BULK_API_TIMEOUT_MS });
+                if (handleAuthFailure(raw)) return false;
+                if (!raw || raw.success === false || !Array.isArray(raw.results)) {
+                    showBulkBanner(['ไม่สามารถตรวจสอบข้อมูลกับฐานข้อมูลได้ — ' + ((raw && raw.message) || 'กรุณาลองใหม่อีกครั้ง'), 'รายการทั้งหมดยังไม่ผ่าน Validation และจะไม่ถูกบันทึก'], 'error');
+                    return false;
+                }
+                const byId = {}; raw.results.forEach(function(r) { byId[r.clientRowId] = r; });
+                targets.forEach(function(row) {
+                    const r = byId[row.id];
+                    if (!r) { markBulkRowPending(row); return; }
+                    row.status = BULK_STATUS_MAP[r.status] || 'invalid';
+                    row.errors = r.errors || [];
+                    row.warnings = r.warnings || [];
+                    row.existing = r.existing || null;
+                    row.resolvedTrackingNote = r.isGeneratedReference ? 'ระบบจะสร้างเลขอ้างอิงอัตโนมัติ (ORD-/MAN-) ตามกติกา Key In' : '';
+                    if (row.status === 'valid') { // show the canonical master values the Backend will store
+                        if (r.route) row.route = r.route;
+                        if (r.department) row.department = r.department;
+                    }
+                });
+                ok = true;
+                const s = raw.summary || {};
+                showBulkBanner(['ตรวจสอบแล้ว ' + targets.length + ' รายการ: ถูกต้อง ' + (s.valid || 0) + ' • ซ้ำ ' + (s.duplicate || 0) + ' • ไม่ผ่าน ' + (s.invalid || 0)], (s.duplicate || s.invalid) ? 'warn' : 'success');
+            } catch (err) {
+                showBulkBanner(['ไม่สามารถตรวจสอบข้อมูลกับฐานข้อมูลได้ (การเชื่อมต่อขัดข้อง) — รายการยังไม่ผ่าน Validation', normalizeError(err)], 'error');
+            } finally {
+                hideGlobalLoading();
+                bulkBusy = false;
+                renderBulkTable();
+            }
+            return ok;
+        }
+
+        // ---------- Save (Backend, chunked, verified, idempotent) ----------
+        function newBulkRunId() {
+            const d = new Date(); const p = function(n) { return String(n).padStart(2, '0'); };
+            const rand = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
+            return 'BULK-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '-' + rand;
+        }
+
+        function requestBulkSave() {
+            if (bulkBusy) return;
+            const nonEmpty = getBulkNonEmptyRows().filter(function(r) { return r.status !== 'saved'; });
+            const notValidated = nonEmpty.filter(function(r) { return r.status === 'pending'; });
+            if (notValidated.length) {
+                openBulkModal('ยังมีรายการที่ยังไม่ได้ตรวจสอบ', '<p>มี <b>' + notValidated.length + '</b> รายการที่ยังไม่ได้ตรวจสอบ หรือแก้ไขหลังตรวจสอบแล้ว (Pending Validation)</p><p class="mt-2">ต้องกด Validate Data ก่อนบันทึก</p>', [
+                    { label: 'ยกเลิก', style: 'secondary' },
+                    { label: 'Validate Data ตอนนี้', style: 'primary', onClick: function() { validateBulkRows(); } }
+                ]);
+                return;
+            }
+            const ready = nonEmpty.filter(function(r) { return r.status === 'valid'; });
+            const skipped = nonEmpty.length - ready.length;
+            if (!ready.length) { showSystemToast('ไม่มีรายการที่ผ่าน Validation ให้บันทึก', 'error'); return; }
+            const body = '<div class="grid grid-cols-3 gap-2 text-center">' +
+                '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><p class="text-[11px] text-slate-500 font-bold">รายการทั้งหมด</p><p class="text-xl font-bold">' + nonEmpty.length + '</p></div>' +
+                '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3"><p class="text-[11px] text-emerald-700 font-bold">จะบันทึก</p><p class="text-xl font-bold text-emerald-700">' + ready.length + '</p></div>' +
+                '<div class="rounded-xl bg-rose-50 border border-rose-200 p-3"><p class="text-[11px] text-rose-700 font-bold">ไม่ผ่าน / ไม่บันทึก</p><p class="text-xl font-bold text-rose-700">' + skipped + '</p></div></div>' +
+                '<p class="mt-3 text-xs text-slate-600">ระบบจะบันทึกเข้าฐานข้อมูล KeyIn เดียวกับเมนู Key In ทีละ ' + BULK_SAVE_CHUNK_SIZE + ' รายการ และตรวจสอบเลขซ้ำอีกครั้งก่อนบันทึกจริง' +
+                (skipped ? '<br><b class="text-rose-600">รายการที่ไม่ผ่าน Validation จะไม่ถูกบันทึก</b>' : '') + '</p>';
+            const actions = skipped
+                ? [{ label: 'กลับไปแก้ไขข้อมูลก่อน', style: 'secondary' }, { label: 'ยืนยันบันทึกเฉพาะรายการที่ถูกต้อง (' + ready.length + ')', style: 'primary', onClick: function() { runBulkSave(ready, null); } }]
+                : [{ label: 'ยกเลิก', style: 'secondary' }, { label: 'ยืนยันบันทึก ' + ready.length + ' รายการ', style: 'primary', onClick: function() { runBulkSave(ready, null); } }];
+            openBulkModal('ยืนยันการบันทึก (Save All Valid Records)', body, actions);
+        }
+
+        function setBulkProgress(done, total, label, detail) {
+            const pct = total ? Math.round(done / total * 100) : 0;
+            const bar = document.getElementById('bulk-progress-bar');
+            if (bar) bar.style.width = pct + '%';
+            document.getElementById('bulk-progress-bar-wrap')?.setAttribute('aria-valuenow', String(pct));
+            const l = document.getElementById('bulk-progress-label'); if (l) l.textContent = label;
+            const p = document.getElementById('bulk-progress-pct'); if (p) p.textContent = pct + '%';
+            const d = document.getElementById('bulk-progress-detail'); if (d) d.textContent = detail || ('Processed: ' + done + ' / ' + total);
+        }
+
+        function applyBulkSaveResult(row, r) {
+            if (r.status === 'SAVED') {
+                row.status = 'saved'; row.errors = []; row.failReason = '';
+                row.savedTrackingId = r.trackingId || row.trackingId;
+                row.initialStatus = r.initialStatus || (r.alreadySaved ? 'บันทึกไว้แล้วจากการส่งครั้งก่อน' : '');
+                row.selected = false;
+            } else if (r.status === 'DUPLICATE' || r.status === 'DUPLICATE_IN_BATCH') {
+                row.status = r.status === 'DUPLICATE' ? 'duplicate' : 'dupbatch'; row.errors = r.errors || []; row.failReason = (r.errors && r.errors[0] && r.errors[0].message) || 'Tracking ซ้ำ';
+            } else if (r.status === 'NOT_VERIFIED') {
+                row.status = 'unknown'; row.failReason = 'ไม่สามารถยืนยันผลใน Google Sheets — กด Retry ระบบจะตรวจสอบก่อนบันทึกซ้ำ';
+            } else {
+                row.status = 'invalid'; row.errors = r.errors || []; row.failReason = (r.errors && r.errors[0] && r.errors[0].message) || 'ไม่ผ่าน Validation';
+            }
+        }
+
+        // Asks the Backend which rows of this run are really in the Sheet (timeout / unclear error).
+        async function reconcileBulkChunk(runId, chunk) {
+            try {
+                const raw = await apiCall('getKeyInBulkStatus', { authToken: getAuthToken(), bulkRunId: runId }, { timeoutMs: BULK_API_TIMEOUT_MS });
+                if (handleAuthFailure(raw)) return 'auth';
+                if (!raw || raw.success === false || !Array.isArray(raw.rows)) throw new Error((raw && raw.message) || 'status');
+                const bySeq = {}; raw.rows.forEach(function(x) { if (x.sequence) bySeq[x.sequence] = x; });
+                chunk.forEach(function(row) {
+                    const found = bySeq[row.runSeq];
+                    if (found) applyBulkSaveResult(row, { status: 'SAVED', trackingId: found.trackingId, initialStatus: found.status });
+                    else { row.status = 'failed'; row.failReason = 'ยังไม่ได้บันทึก (การเชื่อมต่อขัดข้อง) — กด Retry Failed Records ได้อย่างปลอดภัย'; }
+                });
+                return 'ok';
+            } catch (err) {
+                chunk.forEach(function(row) { row.status = 'unknown'; row.failReason = 'ไม่สามารถยืนยันผลการบันทึก (การเชื่อมต่อขัดข้อง) — กด Retry ระบบจะตรวจสอบก่อนบันทึกซ้ำ'; });
+                return 'unknown';
+            }
+        }
+
+        // rows: rows to send. reuseRun: { runId, total } to retry inside the SAME run (idempotent).
+        async function runBulkSave(rows, reuseRun) {
+            if (bulkBusy || !rows.length || !requireGas()) return;
+            bulkBusy = true;
+            hideBulkBanner();
+            const run = reuseRun || { runId: newBulkRunId(), total: rows.length, documentType: bulkDocType };
+            if (!reuseRun) rows.forEach(function(row, i) { row.runId = run.runId; row.runSeq = i + 1; });
+            bulkLastRun = run;
+            rows.forEach(function(r) { r.status = 'saving'; });
+            const resultBox = document.getElementById('bulk-result');
+            resultBox?.classList.remove('hidden');
+            document.getElementById('bulk-result-summary').innerHTML = '';
+            document.getElementById('bulk-result-failed').innerHTML = '';
+            setBulkProgress(0, rows.length, 'Saving Records...', 'Processed: 0 / ' + rows.length);
+            renderBulkTable();
+            resultBox?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            let processed = 0; let stopped = false;
+            for (let start = 0; start < rows.length && !stopped; start += BULK_SAVE_CHUNK_SIZE) {
+                const chunk = rows.slice(start, start + BULK_SAVE_CHUNK_SIZE);
+                const chunkNo = Math.floor(start / BULK_SAVE_CHUNK_SIZE) + 1;
+                const payloadFor = function(attempt) {
+                    return {
+                        authToken: getAuthToken(), bulkRunId: run.runId, documentType: run.documentType || bulkDocType, batchTotal: run.total,
+                        clientRequestId: run.runId + '-C' + chunkNo + '-' + Date.now() + '-' + attempt,
+                        items: chunk.map(function(row) { const it = bulkItemPayload(row); it.sequence = row.runSeq; return it; })
+                    };
+                };
+                let res = null; let networkFailed = false;
+                for (let attempt = 1; attempt <= 2; attempt++) {
+                    try {
+                        res = await apiCall('saveKeyInBulk', payloadFor(attempt), { timeoutMs: BULK_API_TIMEOUT_MS });
+                        if (handleAuthFailure(res)) { stopped = true; res = null; break; }
+                        if (res && res.code === 'SYSTEM_BUSY' && attempt === 1) { await new Promise(function(r) { setTimeout(r, 2500); }); continue; }
+                    } catch (err) { networkFailed = true; res = null; }
+                    break;
+                }
+                if (stopped) { chunk.forEach(function(r) { if (r.status === 'saving') { r.status = 'unknown'; r.failReason = 'Session หมดอายุระหว่างบันทึก — เข้าสู่ระบบใหม่แล้วกด Retry'; } }); break; }
+
+                if (res && res.success && Array.isArray(res.results)) {
+                    const byId = {}; res.results.forEach(function(r) { byId[r.clientRowId] = r; });
+                    chunk.forEach(function(row) { const r = byId[row.id]; if (r) applyBulkSaveResult(row, r); else { row.status = 'unknown'; row.failReason = 'ไม่ได้รับผลจาก Backend'; } });
+                } else if (networkFailed || (res && res.code === 'BULK_SAVE_UNVERIFIED')) {
+                    const outcome = await reconcileBulkChunk(run.runId, chunk);
+                    if (outcome !== 'ok') stopped = true; // can't confirm anything — stop instead of pushing more rows blind
+                } else {
+                    const reason = (res && res.message) || 'บันทึกไม่สำเร็จ';
+                    chunk.forEach(function(row) { row.status = 'failed'; row.failReason = reason; });
+                }
+                processed += chunk.length;
+                setBulkProgress(processed, rows.length, stopped ? 'หยุดการบันทึกชั่วคราว' : 'Saving Records...', 'Processed: ' + processed + ' / ' + rows.length);
+                renderBulkTable();
+            }
+            // Rows never sent because the run stopped stay retryable inside the same run.
+            rows.forEach(function(r) { if (r.status === 'saving') { r.status = 'failed'; r.failReason = 'ยังไม่ได้ส่งบันทึก (หยุดเพราะการเชื่อมต่อขัดข้อง) — กด Retry Failed Records'; } });
+
+            const savedNow = rows.filter(function(r) { return r.status === 'saved'; }).length;
+            if (savedNow) {
+                apiCall('finalizeKeyInBulk', { authToken: getAuthToken(), bulkRunId: run.runId }, { timeoutMs: BULK_API_TIMEOUT_MS }).catch(function(err) { console.warn('finalizeKeyInBulk:', normalizeError(err)); });
+            }
+            bulkBusy = false;
+            bulkUndoSnapshot = null;
+            renderBulkTable();
+            renderBulkResult(run, rows);
+        }
+
+        function renderBulkResult(run, rows) {
+            const inRun = bulkRows.filter(function(r) { return r.runId === run.runId; });
+            const c = { saved: 0, failed: 0, duplicate: 0, unknown: 0, invalid: 0 };
+            inRun.forEach(function(r) {
+                if (r.status === 'saved') c.saved++;
+                else if (r.status === 'duplicate' || r.status === 'dupbatch') c.duplicate++;
+                else if (r.status === 'unknown') c.unknown++;
+                else if (r.status === 'invalid') c.invalid++;
+                else c.failed++;
+            });
+            const skipped = getBulkNonEmptyRows().filter(function(r) { return r.runId !== run.runId && r.status !== 'saved'; }).length;
+            const card = function(label, value, tone, icon) {
+                return '<div class="rounded-xl border p-3 ' + tone + '"><p class="text-[11px] font-bold"><i class="fa-solid ' + icon + ' mr-1"></i>' + label + '</p><p class="text-xl font-bold mt-0.5">' + value + '</p></div>';
+            };
+            document.getElementById('bulk-result-summary').innerHTML =
+                card('Total Records', inRun.length, 'border-slate-200 bg-slate-50 text-slate-700', 'fa-list') +
+                card('Successfully Saved', c.saved, 'border-emerald-200 bg-emerald-50 text-emerald-700', 'fa-circle-check') +
+                card('Failed Records', c.failed + c.invalid, 'border-rose-200 bg-rose-50 text-rose-700', 'fa-circle-xmark') +
+                card('Duplicate Records', c.duplicate, 'border-rose-200 bg-rose-50 text-rose-700', 'fa-clone') +
+                card('Skipped Records', skipped, 'border-slate-200 bg-white text-slate-600', 'fa-forward') +
+                card('Unknown / Pending Verification', c.unknown, 'border-orange-200 bg-orange-50 text-orange-700', 'fa-circle-question');
+
+            const allDone = c.saved === inRun.length;
+            setBulkProgress(inRun.length, inRun.length, allDone ? 'บันทึกสำเร็จครบทุกรายการ' : 'บันทึกเสร็จสิ้น (มีรายการที่ต้องตรวจสอบ)',
+                'Run: ' + run.runId + ' • Saved ' + c.saved + ' / ' + inRun.length + (c.unknown ? ' • รอยืนยัน ' + c.unknown : ''));
+
+            const problems = inRun.filter(function(r) { return r.status !== 'saved'; });
+            document.getElementById('bulk-result-failed').innerHTML = problems.length
+                ? '<p class="text-xs font-bold text-slate-700 mb-2">รายการที่ไม่สำเร็จ (' + problems.length + ')</p><div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-500"><tr><th class="px-3 py-2 text-left">No.</th><th class="px-3 py-2 text-left">Tracking Number</th><th class="px-3 py-2 text-left">สถานะ</th><th class="px-3 py-2 text-left">สาเหตุ</th></tr></thead><tbody>' +
+                  problems.map(function(r) { return '<tr class="border-t border-slate-100"><td class="px-3 py-2">' + (bulkRows.indexOf(r) + 1) + '</td><td class="px-3 py-2 font-bold break-all">' + escapeHtml(r.trackingId) + '</td><td class="px-3 py-2">' + escapeHtml(bulkStatusLabel(r)) + '</td><td class="px-3 py-2 text-rose-600">' + escapeHtml(r.failReason || (r.errors || []).map(function(e) { return e.message; }).join(', ')) + '</td></tr>'; }).join('') +
+                  '</tbody></table></div>'
+                : '<p class="text-sm font-bold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>บันทึกครบทุกรายการ เอกสาร Route Ari Hills พร้อมเซ็นรับใน E-Sign ทันที • Route BTSVP ต้อง Dispatch และ Confirm Arrival ก่อน (ตาม Workflow เดิม)</p>';
+            const retry = document.getElementById('bulk-retry-btn');
+            if (retry) retry.disabled = !inRun.some(function(r) { return r.status === 'failed' || r.status === 'unknown'; });
+        }
+
+        function bulkStatusLabel(row) {
+            return { valid: 'Valid', saved: 'Saved', duplicate: 'Duplicate', dupbatch: 'Duplicate (ในตาราง)', invalid: 'Invalid', localinvalid: 'Invalid', failed: 'Failed', unknown: 'Unknown / Pending Verification', pending: 'Pending Validation', saving: 'Saving' }[row.status] || row.status;
+        }
+
+        // Retry inside the SAME run id → Backend recognises rows already written (BatchID + sequence)
+        // and never writes them twice; ORD-/MAN- references are re-derived identically.
+        function retryBulkFailed() {
+            if (bulkBusy || !bulkLastRun) return;
+            const rows = bulkRows.filter(function(r) { return r.runId === bulkLastRun.runId && (r.status === 'failed' || r.status === 'unknown'); });
+            if (!rows.length) { showSystemToast('ไม่มีรายการที่ต้อง Retry (รายการที่ Tracking ซ้ำหรือไม่ผ่าน Validation ต้องแก้ไขแล้ว Validate ใหม่)', 'error'); return; }
+            runBulkSave(rows, bulkLastRun);
+        }
+
+        function clearBulkSavedRows() {
+            if (bulkBusy) return;
+            const removed = bulkRows.filter(function(r) { return r.status === 'saved'; }).length;
+            if (!removed) { showSystemToast('ยังไม่มีรายการที่บันทึกสำเร็จในตาราง', 'error'); return; }
+            bulkRows = bulkRows.filter(function(r) { return r.status !== 'saved'; });
+            if (!bulkRows.length) for (let i = 0; i < BULK_INITIAL_ROWS; i++) bulkRows.push(newBulkRow());
+            renderBulkTable();
+            showSystemToast('นำรายการที่บันทึกแล้ว ' + removed + ' รายการออกจากตาราง (ข้อมูลยังอยู่ในระบบตามปกติ)', 'success');
+        }
+
+        function startBulkNewBatch() {
+            if (bulkBusy) return;
+            const start = function() { resetBulkKeyInState(); initBulkKeyIn(); };
+            if (hasUnsavedBulkData()) {
+                openBulkModal('เริ่มชุดใหม่ (Start New Batch)', '<p>ยังมีรายการที่ไม่ได้บันทึกในตาราง ต้องการล้างและเริ่มชุดใหม่หรือไม่?</p><p class="mt-2 text-rose-600 font-bold">รายการที่ยังไม่ได้บันทึกจะหายไป</p>', [
+                    { label: 'ยกเลิก', style: 'secondary' }, { label: 'เริ่มชุดใหม่', style: 'danger', onClick: start }
+                ]);
+            } else start();
+        }
+
+        // CSV (UTF-8 with BOM so Excel shows Thai correctly). Cells starting with = + - @ are
+        // prefixed with ' so opening the report can never execute a formula (CSV injection).
+        function bulkCsvCell(value) {
+            let v = String(value == null ? '' : value);
+            if (/^[=+\-@]/.test(v)) v = "'" + v;
+            return '"' + v.replace(/"/g, '""') + '"';
+        }
+        function downloadBulkErrorReport() {
+            const rows = bulkRows.filter(function(r) { return !isBulkRowEmpty(r) && r.status !== 'saved'; });
+            if (!rows.length) { showSystemToast('ไม่มีรายการที่ผิดพลาดหรือยังไม่ได้บันทึก', 'error'); return; }
+            const head = ['No.', 'Tracking Number', 'Route', 'Department', 'Sender', 'Remarks', 'Document Count', 'Status', 'Reason'];
+            const lines = [head.map(bulkCsvCell).join(',')].concat(rows.map(function(r) {
+                const reason = r.failReason || (r.errors || []).map(function(e) { return e.message; }).join(' / ') || (r.status === 'pending' ? 'ยังไม่ได้ตรวจสอบ' : '');
+                return [bulkRows.indexOf(r) + 1, r.trackingId, r.route, r.department, r.senderName, r.remarks, r.documentCount, bulkStatusLabel(r), reason].map(bulkCsvCell).join(',');
+            }));
+            const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            triggerBulkDownload(blob, 'Bulk_KeyIn_Error_Report_' + new Date().toISOString().slice(0, 10) + '.csv');
+        }
+        function triggerBulkDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+            setTimeout(function() { URL.revokeObjectURL(url); a.remove(); }, 1000);
+        }
+
+        // ---------- Excel Template (.xlsx built in the browser — no library, no external service) ----------
+        // A minimal Office Open XML workbook written as an uncompressed ZIP. Three sheets:
+        // "Bulk Key In" (Tracking column pre-formatted as Text, Route/Department dropdowns),
+        // "คำแนะนำ" (how-to), "Master Data" (Routes + Departments). Sample rows are fictitious.
+        const BULK_CRC_TABLE = (function() { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+        function bulkCrc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = BULK_CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+        function buildBulkZip(files) {
+            const enc = new TextEncoder(); const chunks = []; const central = []; let offset = 0;
+            const u16 = function(v) { return [v & 0xFF, (v >>> 8) & 0xFF]; };
+            const u32 = function(v) { return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; };
+            files.forEach(function(f) {
+                const name = enc.encode(f.name); const data = enc.encode(f.content); const crc = bulkCrc32(data);
+                const local = [].concat([0x50, 0x4B, 0x03, 0x04], u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+                chunks.push(new Uint8Array(local), name, data);
+                central.push([[].concat([0x50, 0x4B, 0x01, 0x02], u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset)), name]);
+                offset += local.length + name.length + data.length;
+            });
+            let cdSize = 0; const cdParts = [];
+            central.forEach(function(c) { const head = new Uint8Array(c[0]); cdParts.push(head, c[1]); cdSize += head.length + c[1].length; });
+            const end = new Uint8Array([].concat([0x50, 0x4B, 0x05, 0x06], u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(offset), u16(0)));
+            return new Blob(chunks.concat(cdParts, [end]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        }
+        function bulkXml(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function(ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+        function bulkColName(i) { return String.fromCharCode(65 + i); }
+        function bulkSheetXml(rows, opts) {
+            opts = opts || {};
+            const cols = opts.cols ? '<cols>' + opts.cols.map(function(c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c.width + '"' + (c.style != null ? ' style="' + c.style + '"' : '') + ' customWidth="1"/>'; }).join('') + '</cols>' : '';
+            const body = rows.map(function(r, ri) {
+                return '<row r="' + (ri + 1) + '">' + r.map(function(cell, ci) {
+                    if (cell == null || cell === '') return '';
+                    const c = typeof cell === 'object' ? cell : { v: cell };
+                    const style = c.s != null ? c.s : (ri === 0 && opts.headerStyle != null ? opts.headerStyle : (opts.colStyles && opts.colStyles[ci] != null ? opts.colStyles[ci] : null));
+                    return '<c r="' + bulkColName(ci) + (ri + 1) + '" t="inlineStr"' + (style != null ? ' s="' + style + '"' : '') + '><is><t xml:space="preserve">' + bulkXml(c.v) + '</t></is></c>';
+                }).join('') + '</row>';
+            }).join('');
+            const freeze = opts.freezeHeader ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '';
+            return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' + freeze + cols + '<sheetData>' + body + '</sheetData>' + (opts.extra || '') + '</worksheet>';
+        }
+        function downloadBulkKeyInTemplate() {
+            const header = ['Tracking Number', 'Route', 'Department', 'Sender', 'Remarks', 'Document Count'];
+            // Fictitious sample rows only — no real document or employee data.
+            const samples = [
+                ['GNR00000001', 'BTSVP', 'IT', 'ตัวอย่าง ผู้ส่ง', 'ตัวอย่าง — ลบแถวตัวอย่างก่อนใช้งาน', '1'],
+                ['0001234567', 'Ari Hills', 'CS', 'Sample Sender', 'เลข 0 ด้านหน้าต้องไม่หาย (คอลัมน์นี้เป็น Text)', '1'],
+                ['RY000000000TH', 'BTSVP', 'Legal', 'ตัวอย่าง ผู้ส่ง', 'บรรทัดแรก\nบรรทัดที่สอง (Alt+Enter)', '2'],
+                ['ธรรมดา', 'Ari Hills', 'MD', 'ตัวอย่าง ผู้ส่ง', 'จดหมายธรรมดา — ระบบสร้างเลข ORD- ให้', '']
+            ];
+            const sheet1 = bulkSheetXml([header].concat(samples), {
+                headerStyle: 2, freezeHeader: true, colStyles: { 0: 1, 4: 3 },
+                cols: [{ width: 24, style: 1 }, { width: 14 }, { width: 22 }, { width: 22 }, { width: 44, style: 3 }, { width: 16 }],
+                extra: '<dataValidations count="2">' +
+                    '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Route" error="เลือก Route จากรายการเท่านั้น" sqref="B2:B1000"><formula1>\'Master Data\'!$A$2:$A$' + (BULK_ROUTES.length + 1) + '</formula1></dataValidation>' +
+                    '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Department" error="เลือก Department จากรายการเท่านั้น" sqref="C2:C1000"><formula1>\'Master Data\'!$B$2:$B$' + (NTL_DEPARTMENTS.length + 1) + '</formula1></dataValidation></dataValidations>'
+            });
+            const guide = [
+                ['NTL Digital Mail — Bulk Key In Template'],
+                [''],
+                ['ฟิลด์ (คอลัมน์)', 'จำเป็น', 'คำอธิบาย'],
+                ['Tracking Number', 'บังคับ', 'คอลัมน์นี้ตั้งเป็น Text แล้ว เลข 0 ด้านหน้าจะไม่หาย ห้ามเปลี่ยนเป็น Number/General (Excel อาจแปลงเป็น 1.23E+11) • "ธรรมดา" = จดหมายธรรมดา (ระบบสร้างเลข ORD-) • ข้อความไม่มีตัวเลข = เอกสารไม่มี Tracking (ระบบสร้างเลข MAN-)'],
+                ['Route', 'บังคับ', 'Ari Hills = นำส่งภายในอาคาร พร้อม E-Sign ทันทีหลังบันทึก • BTSVP = ต้อง Dispatch และ Confirm Arrival ก่อน E-Sign (เลือกจาก Dropdown)'],
+                ['Department', 'บังคับ', 'ต้องตรงกับรายชื่อแผนกในแผ่นงาน Master Data (เลือกจาก Dropdown) — ระบบไม่สร้างแผนกใหม่'],
+                ['Sender', 'บังคับ', 'ชื่อผู้ส่งเอกสาร (บังคับเหมือนเมนู Key In)'],
+                ['Remarks', 'ไม่บังคับ', 'หมายเหตุ ขึ้นบรรทัดใหม่ในเซลล์ได้ด้วย Alt+Enter'],
+                ['Document Count', 'ไม่บังคับ', 'จำนวนเอกสารใน Tracking นี้ (Bundle) ค่าเริ่มต้น 1'],
+                [''],
+                ['Tracking GNR', '', 'ถ้าเลือกประเภท Tracking GNR ในหน้า Bulk Key In ทุกรายการต้องขึ้นต้นด้วย GNR และมีตัวเลขต่อท้าย เช่น GNR00001234 — ระบบไม่เติม GNR ให้อัตโนมัติ'],
+                ['ระบบที่ไม่ได้ให้กรอก', '', 'วันที่/เวลาลงทะเบียน ผู้บันทึก และสถานะเริ่มต้น ระบบสร้างให้ตาม Key In เดิม • รูปหลักฐานแนบภายหลังได้ที่เมนู แนบรูปหลักฐาน (Evidence)'],
+                [''],
+                ['วิธีใช้', '', '1) ลบแถวตัวอย่าง 2) กรอกข้อมูล 3) เลือกเซลล์ข้อมูล (มีหรือไม่มีแถวหัวตารางก็ได้) แล้วกด Ctrl+C 4) ในหน้า Bulk Key In คลิกช่องเริ่มต้นแล้วกด Ctrl+V 5) กด Validate Data แก้รายการสีแดง 6) กด Save All Valid Records'],
+                ['ข้อควรระวัง', '', 'ห้ามใส่ข้อมูลส่วนบุคคลที่ไม่จำเป็น • ไฟล์นี้ไม่เชื่อมต่อกับระบบ ข้อมูลเข้าสู่ระบบได้ผ่านหน้า Bulk Key In เท่านั้น']
+            ];
+            const sheet2 = bulkSheetXml(guide, { cols: [{ width: 24 }, { width: 12 }, { width: 110, style: 3 }], colStyles: { 2: 3 }, extra: '' }).replace('<row r="1">', '<row r="1">').replace('t="inlineStr"><is><t xml:space="preserve">NTL Digital Mail', 't="inlineStr" s="2"><is><t xml:space="preserve">NTL Digital Mail');
+            const masterRows = [['Route', 'Department']];
+            for (let i = 0; i < Math.max(BULK_ROUTES.length, NTL_DEPARTMENTS.length); i++) masterRows.push([BULK_ROUTES[i] || '', NTL_DEPARTMENTS[i] || '']);
+            const sheet3 = bulkSheetXml(masterRows, { headerStyle: 2, cols: [{ width: 14 }, { width: 24 }] });
+            const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+                '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+                '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD1FAE5"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+                '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+                '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+                '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+                '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+                '<xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/>' +
+                '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs>' +
+                '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+            const files = [
+                { name: '[Content_Types].xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+                { name: '_rels/.rels', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+                { name: 'xl/workbook.xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Bulk Key In" sheetId="1" r:id="rId1"/><sheet name="คำแนะนำ" sheetId="2" r:id="rId2"/><sheet name="Master Data" sheetId="3" r:id="rId3"/></sheets></workbook>' },
+                { name: 'xl/_rels/workbook.xml.rels', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+                { name: 'xl/styles.xml', content: styles },
+                { name: 'xl/worksheets/sheet1.xml', content: sheet1 },
+                { name: 'xl/worksheets/sheet2.xml', content: sheet2 },
+                { name: 'xl/worksheets/sheet3.xml', content: sheet3 }
+            ];
+            triggerBulkDownload(buildBulkZip(files), 'NTL_Bulk_KeyIn_Template.xlsx');
+            showSystemToast('ดาวน์โหลดแบบฟอร์ม Excel แล้ว', 'success');
         }
 
         /** ===================== TRACKING GNR FILTER (v5.9.33-GNR) ===================== **/
